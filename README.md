@@ -8,6 +8,8 @@
   <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib%20only-informational" alt="Python 3.9+, standard library only">
 </p>
 
+> **Now part of [Kosha](https://github.com/blisse-code/kosha)**, a collection of agent skills for running real design projects with AI. This repo stays the home of `harness-atelier`, and Kosha ships a pinned copy of it. Install just this skill with `npx kosha-skills add harness-atelier`, or the whole collection with `npx kosha-skills add --all`.
+
 **Harness Atelier is a Claude skill that builds the harness around the AI for a designer or design team.** It interviews you about one real project, shows you a one-page map of the harness for sign-off, then generates and tests a working system: a short instruction map, workflow skills, an independent reviewer agent, hooks, structured records, deterministic checks, a confidentiality guard and a status dashboard. It works for agencies and studios, solo freelancers and in-house product teams.
 
 If any of these sound familiar, this is for you:
