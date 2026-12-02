@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- New sixth part, **Loops**: an orchestration loop (`meta.py`: every open task routed to a person's request or a fresh headless worker, checked by the script and a separate judge, retried on evidence, PR a person merges) and a meta-harness (`improve.py`: one harness change per run, kept only if behaviour evals score better with no regression; the eval set is off limits; slips mined into draft cases the lead approves). Reference scripts and tests in `assets/loops/`, design and live pitfalls in `references/loops.md`.
+- Terms named precisely in the handover: harness, orchestration loop, meta-harness (Lee, Khattab, Finn et al., 2026).
+- Loops run only when due (a request, 2 working days before a review, or weekly), and the eval baseline is reused while only records change, after a live project hit seat usage limits running them nightly.
+
 ## 0.2.0
 
 - Generated harnesses check themselves: an `evals/` kit (script tests, a behaviour runner with 8 cases run in a sandboxed throwaway copy, a rubric with a row per known failure, a run log) and an `evals` skill that runs them, triages failures and keeps cases fitted to the project.

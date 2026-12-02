@@ -9,7 +9,7 @@ A harness is everything around the model that makes it reliable for one kind of 
 
 This skill builds that harness for one designer or team, fitted to how they really work, and leaves a system that runs: files, hooks, checks and a dashboard, verified before you call it done.
 
-## What gets built: five parts
+## What gets built: six parts
 
 | Part | Job | Generated as |
 |---|---|---|
@@ -18,6 +18,9 @@ This skill builds that harness for one designer or team, fitted to how they real
 | **Moves** | The workflow itself | stage table in `CLAUDE.md`, 8 workflow skills, evaluator and reconciler agents, hooks |
 | **Checks** | Catch problems before a person reviews, and prove the harness itself still works | deterministic sensors (`scripts/harness_check.py`), a gate run by a separate evaluator, and evals of the harness (`evals/`, the `evals` skill): script tests, behaviour cases run in a throwaway copy, seeded-gate and flow checks |
 | **Loop** | Turn every miss into a permanent fix | `docs/evolution.md` (failure register, rituals), decisions log, past-work index; every logged miss also becomes an eval case |
+| **Loops** | Run the work and improve the harness without a session open | an orchestration loop (every open task routed: person's work → a request; the rest → fresh worker, independent checks and judge, retry on evidence, PR a person merges) and a meta-harness (one harness change per run, kept only if the behaviour evals score better with no regression; slips mined into draft eval cases the lead approves). Both run only when due (a request, 2 working days before a review, or weekly), because each run costs real usage. See `references/loops.md` |
+
+Name these precisely when you hand over: the **harness** is what the person built; the **orchestration loop** runs their work; the **meta-harness** improves the harness itself. Don't call a harness or a retry loop a meta-harness (`references/loops.md`).
 
 Read `references/principles.md` once before your first build: it explains why each part exists, which is what lets you tailor it well instead of filling in a template.
 
@@ -94,12 +97,13 @@ The scaffold gives structure; this phase gives it their substance. Detail for ea
 3. **Behaviour evals:** with the person's OK (they spend tokens), run `python3 evals/run.py --runs 1` in the target. Triage every failure before changing anything: is the case wrong, or the harness? Fix the harness when it's the harness; that's the point.
 4. If git is available, run `git init` in the target and test that the pre-commit hook blocks a staged file containing a listed term (then remove the test file).
 5. Report the maturity label verify prints (sketch, wireframe, prototype, production) honestly. A freshly generated harness is normally "prototype" at best: seeded files and open questions only fill through real use. Any sensor fail caps it at "wireframe".
-6. Say what you could **not** test: live design-tool and notes connections, the evaluator running through `gate`, hooks behind a real trust prompt. Those are verified in the person's first real session.
+6. If the Loops part is in scope: adapt `assets/loops/` (the paths listed in `references/loops.md`), run both test files (stand-in worker, no cost), then one live run of each loop. Report the evidence: a PR made by the loop, and a meta-harness verdict with scores. An eval set main already passes in full can't show a gain, so mine real slips into it first.
+7. Say what you could **not** test: live design-tool and notes connections, the evaluator running through `gate`, hooks behind a real trust prompt. Those are verified in the person's first real session.
 
 ### Phase 6: Hand over
 
 Keep it short:
-- what was built (the five parts, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
+- what was built (the six parts, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
 - how to start: open the folder in Claude Code or the desktop app, accept the trust prompt (this lets the hooks run), say who you are;
 - the open `[[ASK]]` questions, grouped by who can answer them;
 - a time-boxed first week: run one real piece of work through it, run the evals before the first internal review, do the weekly 20-minute check on Friday, log every miss in the failure register (and give it an eval case);
@@ -126,5 +130,7 @@ Context rules land in the generated `CLAUDE.md` automatically from `references/c
 - `references/principles.md`: why each part exists, with sources. Read before the first build.
 - `references/interview.md`: the question bank and how answers map to files.
 - `references/components.md`: how to tailor each generated file, write a stage skill, add a sensor or a record.
+- `references/loops.md`: orchestration loop and meta-harness: terms with sources, the designs that held up, the pitfalls met live, usage cost and when to run.
+- `assets/loops/`: reference scripts and tests for both loops.
 - `references/lessons.md`: failure modes found while building and running real harnesses, and the fix each needed.
 - `references/contexts/*.rules.md`: per-context rules inserted into `CLAUDE.md`.
