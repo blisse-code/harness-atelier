@@ -1,0 +1,39 @@
+name: auto-release
+
+# A merge that bumps the version in .claude-plugin/marketplace.json publishes that release:
+# evals, the .skill file, and the matching CHANGELOG section as notes. Without this, merged
+# versions sat unreleased (0.2.0 never shipped). A release made here with the workflow token
+# does not trigger release.yml, so this job packages and attaches the file itself.
+on:
+  push:
+    branches: [main]
+    paths: [".claude-plugin/marketplace.json"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Version and tag
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(python -c "import json;d=json.load(open('.claude-plugin/marketplace.json'));print(d['metadata']['version'])")
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "exists=1" >> "$GITHUB_OUTPUT"; fi
+          awk -v h="## $v" '$0==h{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+      - if: steps.v.outputs.exists != '1'
+        run: python evals/run_evals.py
+      - if: steps.v.outputs.exists != '1'
+        run: python tools/package_skill.py
+      - if: steps.v.outputs.exists != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ steps.v.outputs.tag }}" dist/harness-atelier.skill --target "$GITHUB_SHA" --title "${{ steps.v.outputs.tag }}" --notes-file notes.md --latest
