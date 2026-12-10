@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "A Claude skill that builds a working AI harness for designers and design teams.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {

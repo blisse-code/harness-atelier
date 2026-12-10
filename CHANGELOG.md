@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- README diagrams now show Loops and Ontology in the workflow, checks, evals and learning loop: what the interview, map, generate, tailor and verify phases add; the ontology write gates before the sensors and the discernment checks with the evaluator; an Ontology evals row and the meta-harness keeping only a better change; the confirmed-learning chain and owned points of view. README alt text and `docs/how-it-works.md` match. The generated dashboard shows nothing Loops- or Ontology-specific, so its screenshot is unchanged.
+- A new eval per diagram (checks, loop, evals) fails if it stops naming its Ontology or Loops piece: 107 deterministic evals (was 104).
+
 ## 1.0.0
 
 A major release. Loops (0.3.0) and Ontology (0.4.0) changed what a harness is made of, and this release makes that the stated shape: **seven parts** (Rails, Memory, Moves, Checks, Loop, Loops, Ontology), and with the Ontology part on, **every write is checked** against how its evidence is known, not only whether it cites some. A harness built on 0.x keeps working; switching the Ontology part on now brings four more rules and a graph with more in it.

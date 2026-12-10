@@ -119,6 +119,13 @@ def hero() -> str:
 
 
 # ------------------------------------------------------------------ workflow: seven phases
+# What Loops and Ontology add inside each phase (references/interview.md round 3, SKILL.md phases 2-5).
+# Shown as a chip that lights with its phase, so the phases stay seven and the story stays one line.
+WORKFLOW_ADDS = {"Interview": ("regulated work?", "Loops, Ontology on?"), "Map": ("seven parts", "owner, guide, sensor"),
+                 "Generate": ("seven parts", "Ontology if on"), "Tailor": ("ontology pack", "taxonomy, sensitive fields"),
+                 "Verify": ("ontology checks", "discernment metrics")}
+
+
 def workflow() -> str:
     phases = [("0", "Look", "inventory first"), ("1", "Interview", "a real project"), ("2", "Map", "sign-off here"),
               ("3", "Generate", "never overwrites"), ("4", "Tailor", "failures → fixes"), ("5", "Verify", "run, don't claim"),
@@ -137,6 +144,12 @@ def workflow() -> str:
             f'<text x="{x:.1f}" y="{y + 7}" text-anchor="middle" class="pn" style="animation-delay:{d:.2f}s">{num}</text>'
             f'<text x="{x:.1f}" y="{y + 62}" text-anchor="middle" class="pname">{name}</text>'
             f'<text x="{x:.1f}" y="{y + 84}" text-anchor="middle" class="psub muted">{sub}</text></g>')
+        if name in WORKFLOW_ADDS:
+            chip, note = WORKFLOW_ADDS[name]
+            items.append(
+                f'<rect x="{x - 76:.1f}" y="{y + 102}" width="152" height="28" rx="14" class="add" style="animation-delay:{d:.2f}s"/>'
+                f'<text x="{x:.1f}" y="{y + 121}" text-anchor="middle" class="addt">{chip}</text>'
+                f'<text x="{x:.1f}" y="{y + 150}" text-anchor="middle" class="addn muted">{note}</text>')
     length = x1 - x0
     style = f"""
   .track {{ stroke:var(--line); stroke-width:4; stroke-linecap:round; }}
@@ -148,34 +161,49 @@ def workflow() -> str:
   .pname {{ font-size:19px; font-weight:650; }}
   .psub {{ font-size:14px; }}
   .cap {{ font-size:15px; font-weight:600; fill:var(--accent); }}
+  .add {{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.5; animation: addlit {period}s ease-in-out infinite backwards; }}
+  .addt {{ font-size:14px; font-weight:700; fill:var(--accent); }}
+  .addn {{ font-size:13px; }}
+  .legend {{ font-size:14px; }}
   @keyframes grow {{ 0% {{ stroke-dashoffset:{length}; }} 70% {{ stroke-dashoffset:0; }} 92% {{ stroke-dashoffset:0; opacity:1; }} 100% {{ stroke-dashoffset:0; opacity:0; }} }}
   @keyframes light {{ 0% {{ fill:var(--panel); }} 6% {{ fill:var(--accent); }} 92% {{ fill:var(--accent); }} 100% {{ fill:var(--panel); }} }}
   @keyframes lightn {{ 0% {{ fill:var(--accent); }} 6% {{ fill:var(--panel); }} 92% {{ fill:var(--panel); }} 100% {{ fill:var(--accent); }} }}
+  @keyframes addlit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 6% {{ fill:var(--accent-soft); stroke:var(--accent); }}
+    92% {{ fill:var(--accent-soft); stroke:var(--accent); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
 """
     mapx = x0 + 2 * step
     body = f"""
 <text x="{x0 - 24}" y="52" class="pname">Seven phases, one build</text>
+<text x="{x1 + 24}" y="52" text-anchor="end" class="legend muted">boxes: what Loops and Ontology add to a phase</text>
 <text x="{mapx:.1f}" y="{y - 44}" text-anchor="middle" class="cap">cheapest moment to correct</text>
 <line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" class="track"/>
 <line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" class="fill"/>
 {''.join(items)}
 """
-    return svg(1200, 250, "The seven phases of a harness build",
+    return svg(1200, 312, "The seven phases of a harness build",
                "Look, Interview, Map, Generate, Tailor, Verify, Hand over. A progress line fills from left to right and "
-               "each phase lights up in turn. Map is marked as the cheapest moment to correct the structure.", style, body)
+               "each phase lights up in turn. Map is marked as the cheapest moment to correct the structure. Boxes under "
+               "five phases light with them: Interview asks whether the work is regulated or traceability-heavy and whether "
+               "to switch on Loops and Ontology; Map and Generate cover all seven parts; Tailor sets the ontology pack "
+               "(taxonomy and sensitive fields); Verify runs the ontology checks and the discernment metrics.", style, body)
 
 
-# ------------------------------------------------------------------ checks: three filters
+# ------------------------------------------------------------------ checks: write gates, then three filters
+# The ontology's write gates sit first because they run as hooks at write time (references/ontology.md);
+# the discernment checks sit with the evaluator, which runs them from evals/rubrics/discernment.md.
 def checks() -> str:
     period = 9.0
-    lanes = [  # (y, stops_at, kind)
-        (118, 1, "fail"), (150, 3, "ok"), (182, 2, "warn"), (214, 3, "ok"), (246, 1, "fail"), (278, 3, "ok")]
-    gates = [(330, "Sensors", "deterministic, cheap", "placeholders · schema · leaks · off-system values"),
-             (640, "Evaluator", "a separate agent", "scope · research fit · rails · a11y · taste"),
-             (950, "People", "judgement only", "lead → leadership → client")]
-    stop_x = {1: 300, 2: 610, 3: 1110}
+    gx = {1: 210, 2: 520, 3: 775, 4: 1124}  # bar x per gate; 4 = past people, ready for review
+    lanes = [  # (y, stops_at, kind, label shown beside a write-gate block)
+        (112, 1, "fail", "blocked: unverified claim"), (142, 4, "ok", ""), (172, 2, "fail", ""),
+        (202, 3, "warn", ""), (232, 1, "fail", "blocked: unclassified sensitive field"), (262, 4, "ok", ""),
+        (292, 2, "fail", "")]
+    gates = [(gx[1], "Write gates", "Ontology, when on", ["pre: shape + policy", "post: provenance + ledger"], False),
+             (gx[2], "Sensors", "deterministic, cheap", ["placeholders · schema", "leaks · off-system values"], False),
+             (gx[3], "Evaluator", "a separate agent", ["scope · research fit · rails · taste", "discernment: neti neti strips the unproven", "shreyas over preyas: lasting over pleasing"], True),
+             (1020, "People", "judgement only", ["lead → leadership → client", "a person decides last"], False)]
+    stop_x = {k: (v - 30 if k < 4 else 1110) for k, v in gx.items()}
     style = f"""
-  .gate {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; }}
   .gname {{ font-size:19px; font-weight:650; }}
   .gsub {{ font-size:14px; }}
   .gdet {{ font-size:13px; }}
@@ -183,30 +211,45 @@ def checks() -> str:
   .ok {{ fill:var(--ok); }} .warn {{ fill:var(--warn); }} .fail {{ fill:var(--fail); }}
   .h {{ font-size:22px; font-weight:700; }}
   .bar {{ fill:var(--accent); opacity:.85; }}
+  .bar.w {{ opacity:.55; }}
+  .blk {{ font-size:13px; font-weight:700; fill:var(--fail); animation: blk {period}s ease-in-out infinite backwards; }}
+  .disc {{ fill:var(--accent); font-weight:600; }}
+  @keyframes blk {{ 0% {{ opacity:0; }} 50% {{ opacity:0; }} 58% {{ opacity:1; }} 82% {{ opacity:1; }} 100% {{ opacity:0; }} }}
 """ + "".join(
         f"  @keyframes go{i} {{ 0% {{ transform:translateX(0); opacity:0; }} 6% {{ opacity:1; }} "
-        f"55% {{ transform:translateX({stop_x[s] - 70}px); opacity:1; }} 80% {{ transform:translateX({stop_x[s] - 70}px); opacity:{1 if s == 3 else .25}; }} "
+        f"55% {{ transform:translateX({stop_x[s] - 70}px); opacity:1; }} 80% {{ transform:translateX({stop_x[s] - 70}px); opacity:{1 if s == 4 else .25}; }} "
         f"100% {{ transform:translateX({stop_x[s] - 70}px); opacity:0; }} }}\n"
-        for i, (_, s, _) in enumerate(lanes))
-    gate_svg = "".join(
-        f'<rect x="{x}" y="96" width="14" height="206" rx="7" class="bar"/>'
-        f'<text x="{x + 7}" y="330" text-anchor="middle" class="gname">{n}</text>'
-        f'<text x="{x + 7}" y="350" text-anchor="middle" class="gsub muted">{s}</text>'
-        f'<text x="{x + 7}" y="372" text-anchor="middle" class="gdet muted">{d}</text>'
-        for x, n, s, d in gates)
+        for i, (_, s, _, _) in enumerate(lanes))
+    gate_svg = []
+    for x, n, s, dets, disc in gates:
+        if n == "Write gates":  # two thin bars: before the write lands, and after it
+            gate_svg.append(f'<rect x="{x}" y="94" width="6" height="214" rx="3" class="bar"/>'
+                            f'<rect x="{x + 9}" y="94" width="6" height="214" rx="3" class="bar w"/>')
+        else:
+            gate_svg.append(f'<rect x="{x}" y="94" width="14" height="214" rx="7" class="bar"/>')
+        gate_svg.append(f'<text x="{x + 7}" y="336" text-anchor="middle" class="gname">{n}</text>'
+                        f'<text x="{x + 7}" y="356" text-anchor="middle" class="gsub muted">{s}</text>')
+        for k, d in enumerate(dets):
+            cls = "gdet disc" if disc and k else "gdet muted"
+            gate_svg.append(f'<text x="{x + 7}" y="{378 + k * 18}" text-anchor="middle" class="{cls}">{d}</text>')
     items = "".join(
         f'<rect x="70" y="{y - 9}" width="18" height="18" rx="4" class="item {k}" '
         f'style="animation-name:go{i};animation-delay:{i * 0.35:.2f}s;transform:translateX({stop_x[s] - 70}px)"/>'
-        for i, (y, s, k) in enumerate(lanes))
+        + (f'<text x="{gx[1] + 26}" y="{y + 5}" class="blk" style="animation-delay:{i * 0.35:.2f}s">{lab}</text>' if lab else "")
+        for i, (y, s, k, lab) in enumerate(lanes))
     body = f"""
 <text x="56" y="56" class="h">Problems stop at the cheapest gate that can catch them</text>
-<text x="56" y="80" class="gsub muted">red: caught by a script · amber: caught by the evaluator · green: reaches people, ready for review</text>
-{gate_svg}
+<text x="56" y="80" class="gsub muted">red: blocked at a write gate or by a script · amber: caught by the evaluator · green: reaches people, who decide last</text>
+{''.join(gate_svg)}
 {items}
 """
-    return svg(1200, 400, "The check ladder: sensors, evaluator, people",
-               "Pieces of work move right through three gates. Some stop at the deterministic sensors, some at the "
-               "separate evaluator agent, and only clean work reaches the human reviewers.", style, body)
+    return svg(1200, 450, "The check ladder: write gates, sensors, evaluator, people",
+               "Pieces of work move right through four gates. With the Ontology part on, write gates run first: the pre "
+               "gate checks shape and policy and blocks an unverified claim or an unclassified sensitive field; the post gate "
+               "records provenance in the ledger. Then the deterministic sensors catch what a script can find, and the "
+               "separate evaluator catches the rest, including the discernment checks: neti neti strips what is unproven, "
+               "and shreyas over preyas prefers the lasting fix over the pleasing one. Only clean work reaches people, "
+               "and a person decides last.", style, body)
 
 
 # ------------------------------------------------------------------ loop: miss becomes a fix
@@ -243,6 +286,30 @@ def loop() -> str:
   @keyframes rot {{ to {{ transform: rotate(360deg); }} }}
   @keyframes hl {{ 0% {{ opacity:0; }} 4% {{ opacity:1; }} 18% {{ opacity:1; }} 24% {{ opacity:0; }} 100% {{ opacity:0; }} }}
 """
+    # With Ontology on, a resolved problem becomes a learning (references/ontology.md, "learning loop").
+    steps = [("A person resolves it", ["a feedback row or", "failure marked fixed"]),
+             ("Draft learning", ["with its reasoning,", "in the person's words"]),
+             ("A person confirms", ["the resolver or a lead;", "nothing acts before"]),
+             ("It acts next time", ["prevents, foresees;", "auto-resolves only", "if marked safe"]),
+             ("Generic ones travel", ["from a master to", "every new harness"])]
+    ly, lw, lg, lh = 444, 198, 24.5, 102
+    lstep = period / len(steps)
+    chain = ['<text x="56" y="420" class="h2">With Ontology on: a resolved problem becomes a learning</text>']
+    for i, (name, subs) in enumerate(steps):
+        x = 56 + i * (lw + lg)
+        d = i * lstep
+        chain.append(f'<rect x="{x:.1f}" y="{ly}" width="{lw}" height="{lh}" rx="12" class="lbox" style="animation-delay:{d:.2f}s"/>'
+                     f'<text x="{x + 16:.1f}" y="{ly + 30}" class="lname">{name}</text>'
+                     + "".join(f'<text x="{x + 16:.1f}" y="{ly + 52 + k * 19}" class="lsub muted">{t}</text>' for k, t in enumerate(subs)))
+        if i:
+            ax = x - lg
+            chain.append(f'<path d="M{ax + 3:.1f} {ly + lh / 2} H{x - 4:.1f}" class="link"/>'
+                         f'<path d="M{x - 10:.1f} {ly + lh / 2 - 5} L{x - 4:.1f} {ly + lh / 2} L{x - 10:.1f} {ly + lh / 2 + 5}" class="head"/>')
+    pov_y = 572
+    chain.append(f'<rect x="56" y="{pov_y}" width="1088" height="44" rx="12" class="pov"/>'
+                 f'<circle cx="80" cy="{pov_y + 22}" r="7" class="alert"/>'
+                 f'<text x="98" y="{pov_y + 28}" class="povt"><tspan class="povb">A point of view is allowed when a person owns it:</tspan>'
+                 f' it passes with an alert, a one-line why and a revisit date. Claude can never own one.</text>')
     body = f"""
 <circle cx="200" cy="210" r="86" class="circ"/>
 <circle cx="200" cy="210" r="86" class="circflow"/>
@@ -251,11 +318,32 @@ def loop() -> str:
 <text x="200" y="248" text-anchor="middle" class="csub muted">not a reminder</text>
 <text x="420" y="56" class="h">The learning loop</text>
 {''.join(rws)}
+{''.join(chain)}
 """
-    return svg(1200, 390, "The learning loop: every miss becomes a permanent fix",
-               "A rotating loop labelled 'a miss becomes a fix, not a reminder' beside five rows that light up in turn: "
+    style += f"""
+  .h2 {{ font-size:18px; font-weight:700; }}
+  .lbox {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; animation: lit {period}s ease-in-out infinite backwards; }}
+  .lname {{ font-size:16px; font-weight:700; }}
+  .lsub {{ font-size:14px; }}
+  .link {{ fill:none; stroke:var(--muted); stroke-width:2; }}
+  .head {{ fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .pov {{ fill:var(--warn-soft); stroke:var(--warn); stroke-width:1.5; }}
+  .alert {{ fill:var(--warn); animation: pulse 4s ease-in-out infinite; }}
+  .povt {{ font-size:15px; }}
+  .povb {{ font-weight:700; }}
+  @keyframes lit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 4% {{ fill:var(--accent-soft); stroke:var(--accent); }}
+    18% {{ fill:var(--accent-soft); stroke:var(--accent); }} 24% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
+  @keyframes pulse {{ 0%, 100% {{ opacity:1; }} 50% {{ opacity:.35; }} }}
+"""
+    return svg(1200, 640, "The learning loop: every miss becomes a permanent fix",
+               "A rotating loop labelled 'a miss becomes a fix, not a reminder' beside six rows that light up in turn: "
                "a repeated comment becomes a rule, a repeated one-off UI a component, a greppable problem a sensor, "
-               "a judgement problem a rubric line, re-explained context a line in the brief, and a rule that stops holding an eval case.", style, body)
+               "a judgement problem a rubric line, re-explained context a line in the brief, and a rule that stops holding an eval case. "
+               "Below, with the Ontology part on, the learning loop for resolved problems: a person resolves a problem, a draft "
+               "learning is written with its reasoning, a person confirms it, and then it prevents and foresees repeats and "
+               "auto-resolves them only when marked safe; generic learnings travel from a master to every new harness. "
+               "A point of view is allowed when a person owns it: it passes with an alert, a reason and a revisit date.",
+               style, body)
 
 
 # ------------------------------------------------------------------ evals: the harness checks itself
@@ -263,11 +351,12 @@ def evals() -> str:
     rows = [("Scripts", "sensors, guard, records and dashboard give the right result", "free, seconds"),
             ("Behaviour", "Claude follows the rules in a throwaway copy, 3 runs each", "a few dollars"),
             ("Gate", "catches planted problems; invents none on a clean copy", "per project"),
-            ("Flows", "no unlinked boxes, no dead ends, labelled branches", "per project")]
+            ("Flows", "no unlinked boxes, no dead ends, labelled branches", "per project"),
+            ("Ontology", "adversarial writes are blocked: unevidenced claims, unclassified fields", "when on, free")]
     period = 10.0
     dots, labels = [], []
     for r, (name, what, cost) in enumerate(rows):
-        y = 124 + r * 58
+        y = 124 + r * 56
         labels.append(f'<text x="56" y="{y}" class="name">{name}</text>'
                       f'<text x="56" y="{y + 20}" class="what muted">{what}</text>'
                       f'<text x="1144" y="{y + 10}" text-anchor="end" class="cost muted">{cost}</text>')
@@ -275,6 +364,18 @@ def evals() -> str:
             d = r * 0.9 + k * 0.45
             anim = "flip" if (r, k) == (1, 1) else "pass"
             dots.append(f'<circle cx="{780 + k * 44}" cy="{y + 4}" r="13" class="dot" style="animation-name:{anim};animation-delay:{d:.2f}s"/>')
+    # Meta-harness band: a candidate change is scored on the same evals and kept only if it beats main.
+    my = 404
+    meta = (f'<rect x="56" y="{my}" width="1088" height="76" rx="12" class="band"/>'
+            f'<text x="76" y="{my + 32}" class="name">Meta-harness</text>'
+            f'<text x="76" y="{my + 54}" class="what muted">keeps one harness change only if these evals score better, with no regression</text>'
+            f'<text x="756" y="{my + 32}" text-anchor="end" class="what muted">main</text>'
+            f'<rect x="768" y="{my + 21}" width="240" height="12" rx="6" class="trk"/>'
+            f'<rect x="768" y="{my + 21}" width="192" height="12" rx="6" class="base"/>'
+            f'<text x="756" y="{my + 56}" text-anchor="end" class="what muted">change</text>'
+            f'<rect x="768" y="{my + 45}" width="240" height="12" rx="6" class="trk"/>'
+            f'<rect x="768" y="{my + 45}" width="228" height="12" rx="6" class="cand"/>'
+            f'<text x="1024" y="{my + 56}" class="kept">kept, as a PR</text>')
     style = f"""
   .h {{ font-size:22px; font-weight:700; }}
   .sub {{ font-size:14px; }}
@@ -284,9 +385,16 @@ def evals() -> str:
   .runs {{ font-size:13px; }}
   .dot {{ fill:var(--ok); animation-duration:{period}s; animation-iteration-count:infinite; animation-fill-mode:backwards; }}
   .note {{ font-size:13px; fill:var(--fail); opacity:0; animation: note {period}s ease-in-out infinite; animation-delay:1.35s; }}
+  .band {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; }}
+  .trk {{ fill:var(--line); }}
+  .base {{ fill:var(--muted); }}
+  .cand {{ fill:var(--ok); transform-box:fill-box; transform-origin:left center; animation: grow {period}s cubic-bezier(.4,0,.2,1) infinite backwards; animation-delay:4.5s; }}
+  .kept {{ font-size:14px; font-weight:700; fill:var(--ok); animation: kept {period}s ease-in-out infinite backwards; animation-delay:4.5s; }}
   @keyframes pass {{ 0% {{ fill:var(--line); }} 8% {{ fill:var(--ok); }} 100% {{ fill:var(--ok); }} }}
   @keyframes flip {{ 0% {{ fill:var(--line); }} 8% {{ fill:var(--fail); }} 40% {{ fill:var(--fail); }} 48% {{ fill:var(--ok); }} 100% {{ fill:var(--ok); }} }}
   @keyframes note {{ 0% {{ opacity:0; }} 8% {{ opacity:1; }} 40% {{ opacity:1; }} 48% {{ opacity:0; }} 100% {{ opacity:0; }} }}
+  @keyframes grow {{ 0% {{ transform:scaleX(0); }} 20% {{ transform:scaleX(1); }} 100% {{ transform:scaleX(1); }} }}
+  @keyframes kept {{ 0% {{ opacity:0; }} 20% {{ opacity:0; }} 26% {{ opacity:1; }} 100% {{ opacity:1; }} }}
 """
     body = f"""
 <text x="56" y="56" class="h">The harness checks itself</text>
@@ -294,13 +402,17 @@ def evals() -> str:
 <text x="824" y="96" text-anchor="middle" class="runs muted">run 1 · 2 · 3</text>
 {''.join(labels)}
 {''.join(dots)}
-<text x="824" y="226" text-anchor="middle" class="note">fails → becomes a task → fixed → re-run</text>
-<text x="56" y="370" class="sub muted">Every miss in the failure register and every rule the owner adds gets a case. Nothing fixes itself: a failure is a task with an owner.</text>
+<text x="824" y="222" text-anchor="middle" class="note">fails → becomes a task → fixed → re-run</text>
+{meta}
+<text x="56" y="514" class="sub muted">Every miss in the failure register and every rule the owner adds gets a case. Nothing fixes itself: a failure is a task with an owner.</text>
 """
-    return svg(1200, 400, "The harness checks itself: evals in four layers",
-               "Four rows, Scripts, Behaviour, Gate and Flows, each with three run dots that turn green in turn. One behaviour run "
-               "turns red first, is labelled 'fails, becomes a task, fixed, re-run', then turns green: a rule counts as holding "
-               "only at three passes out of three.", style, body)
+    return svg(1200, 540, "The harness checks itself: evals in five layers, and the meta-harness that reads them",
+               "Five rows, Scripts, Behaviour, Gate, Flows and Ontology, each with three run dots that turn green in turn. "
+               "The ontology tests throw adversarial writes at the gates, an unevidenced claim and an unclassified sensitive "
+               "field, and pass only when both are blocked. One behaviour run turns red first, is labelled 'fails, becomes a "
+               "task, fixed, re-run', then turns green: a rule counts as holding only at three passes out of three. Below, "
+               "the meta-harness scores one harness change against main on these evals and keeps it, as a pull request, only "
+               "if it scores better with no regression.", style, body)
 
 
 # ------------------------------------------------------------------ loops: two lanes, one rhythm

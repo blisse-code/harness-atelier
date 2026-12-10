@@ -197,6 +197,15 @@ def repo_hygiene(tmp: Path) -> None:
     check("hero.svg labels and alt text name every part in SKILL.md", len(parts) >= 7 and labels == parts and not missing,
           "parts=%s labels=%s missing=%s" % (parts, labels, missing))
 
+    # The other diagrams can't fall behind the Ontology part either: each names its piece in a label or its <desc>.
+    for name, terms in (("checks", ["write gate", "ontology", "discernment"]),
+                        ("loop", ["learning", "a person confirms", "point of view"]),
+                        ("evals", ["ontology", "adversarial", "meta-harness"])):
+        text = re.sub(r"<style>.*?</style>", " ", (vis / f"{name}.svg").read_text(), flags=re.S)
+        text = re.sub(r"<[^>]+>", " ", text).lower()
+        gone = [t for t in terms if t not in text]
+        check(f"{name}.svg shows what Loops and Ontology add ({', '.join(terms)})", not gone, "missing: %s" % gone)
+
     plugin = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     paths = [s for p in plugin["plugins"] for s in p.get("skills", [])]
     check("marketplace skill paths exist", all((REPO / s).exists() for s in paths), str(paths))

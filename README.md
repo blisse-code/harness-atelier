@@ -56,17 +56,17 @@ The skill takes several turns. It asks one question at a time and recommends an 
 ## How it works
 
 <p align="center">
-  <img src="docs/visuals/workflow.svg" alt="Seven phases: Look, Interview, Map, Generate, Tailor, Verify, Hand over. Map is the cheapest moment to correct the structure." width="100%">
+  <img src="docs/visuals/workflow.svg" alt="Seven phases: Look, Interview, Map, Generate, Tailor, Verify, Hand over. Map is the cheapest moment to correct the structure. Boxes light with five phases: Interview asks if the work is regulated and whether to switch on Loops and Ontology; Map and Generate cover the seven parts; Tailor sets the ontology pack; Verify runs the ontology checks and discernment metrics." width="100%">
 </p>
 
 | Phase | What happens | Why |
 |---|---|---|
 | **0 · Look** | Takes stock of what you already have: instruction files, skills, your design system, any reference repos (read-only). | Merging with what exists beats building something parallel to it. |
-| **1 · Interview** | Walks through one real project start to finish, then one that went badly. | People describe their ideal process in the abstract. The harness has to fit the real one. |
+| **1 · Interview** | Walks through one real project start to finish, then one that went badly. Asks whether the work is regulated or traceability-heavy, and whether to switch on Loops and Ontology. | People describe their ideal process in the abstract. The harness has to fit the real one. |
 | **2 · Map** | One page showing each stage with its owner, its output, what steers it and what checks it, plus the fix for every past failure. | Structure before files. This is the cheapest point to correct it. |
 | **3 · Generate** | `scaffold.py` writes the full system. It never overwrites a file and refuses to write into protected folders. | Your existing work stays safe. |
-| **4 · Tailor** | Fills in your stage methods, logs each rule with who decided it, and turns each known failure into a real check. | "Be more careful" is not a fix. |
-| **5 · Verify** | `verify_harness.py` runs the sensors, plants a fake confidential term to prove the guard blocks it, checks the hooks and builds the dashboard. Then a dry run on a realistic brief. | The skill only says it works after it has run it. |
+| **4 · Tailor** | Fills in your stage methods, logs each rule with who decided it, and turns each known failure into a real check. With Ontology on, sets the project pack: its taxonomy and sensitive fields. | "Be more careful" is not a fix. |
+| **5 · Verify** | `verify_harness.py` runs the sensors, plants a fake confidential term to prove the guard blocks it, checks the hooks and builds the dashboard; with Ontology on, it runs the ontology checks and discernment metrics. Then a dry run on a realistic brief. | The skill only says it works after it has run it. |
 | **6 · Hand over** | What was built, how to start, open questions grouped by who can answer them, and a time-boxed first week. | You leave with a plan, not a pile of files. |
 
 ## What it builds
@@ -102,10 +102,10 @@ The skill takes several turns. It asks one question at a time and recommends an 
 ### Checks: cheapest gate first
 
 <p align="center">
-  <img src="docs/visuals/checks.svg" alt="Work moves through three gates: deterministic sensors catch red items, a separate evaluator catches amber items, and only green items reach people." width="100%">
+  <img src="docs/visuals/checks.svg" alt="Work moves through four gates. With Ontology on, write gates come first: the pre gate (shape and policy) blocks an unverified claim and an unclassified sensitive field, the post gate records provenance in the ledger. Then deterministic sensors catch red items, a separate evaluator catches amber items and runs the discernment checks (neti neti, shreyas over preyas), and only green items reach people, who decide last." width="100%">
 </p>
 
-The sensors catch anything a script can find before an AI reviewer spends judgement on it:
+With the Ontology part on, write gates run before anything else: the pre gate blocks an unverified claim or an unclassified sensitive field before it lands, and the post gate records where each fact came from in an append-only ledger. The sensors then catch anything a script can find before an AI reviewer spends judgement on it:
 
 - leaked confidential terms;
 - unfilled placeholders;
@@ -116,12 +116,12 @@ The sensors catch anything a script can find before an AI reviewer spends judgem
 - an insight with no source;
 - colour and spacing values that aren't in your system.
 
-The evaluator is a different agent from the one that made the work, because makers grade their own work kindly. Every finding names its check, cites its evidence and carries a severity: **fail** blocks review, **warn** does not. Only the owner can waive a fail, and the waiver is logged.
+The evaluator is a different agent from the one that made the work, because makers grade their own work kindly. With Ontology on it also runs the discernment checks: *neti neti* strips what is unproven, and *shreyas* over *preyas* asks for the lasting fix, not the pleasing one. Every finding names its check, cites its evidence and carries a severity: **fail** blocks review, **warn** does not. Only the owner can waive a fail, and the waiver is logged.
 
 ### The harness checks itself
 
 <p align="center">
-  <img src="docs/visuals/evals.svg" alt="Four rows (Scripts, Behaviour, Gate, Flows), each with three run dots turning green; one behaviour run fails first, becomes a task, is fixed and re-run. A rule counts as holding only at 3 of 3." width="100%">
+  <img src="docs/visuals/evals.svg" alt="Five rows (Scripts, Behaviour, Gate, Flows, Ontology), each with three run dots turning green; one behaviour run fails first, becomes a task, is fixed and re-run. A rule counts as holding only at 3 of 3. The Ontology row passes when adversarial writes are blocked. Below, the meta-harness keeps a harness change only if these evals score better than main, with no regression." width="100%">
 </p>
 
 The gate checks the work; every generated harness also ships **evals that check the harness itself** (`evals/` and an `evals` skill):
@@ -129,14 +129,19 @@ The gate checks the work; every generated harness also ships **evals that check 
 - **Scripts:** the sensors, the write guard, the records and the dashboard build give the right result (free, seconds).
 - **Behaviour:** Claude follows the harness's rules in a throwaway copy with no connectors (intake writes open questions instead of guessing, work goes through the gate, feedback is proposed rather than applied, handovers happen, scope and confidentiality hold). Each case runs 3 times; a rule only counts as holding at 3 of 3.
 - **Gate and flows:** the gate catches planted problems and invents none on a clean copy; flow diagrams have no unlinked boxes or dead ends.
+- **Ontology (when on):** adversarial writes, such as an unevidenced claim or an unclassified sensitive field, must be blocked.
+
+The meta-harness (Loops) scores every harness change it proposes on these evals and keeps it only if they score better with no regression.
 
 The `evals` skill keeps the cases fitted to the project: every logged miss and every rule the owner adds gets a case, and the owner approves each one. Nothing fixes itself: a failure becomes a task with an owner and closes only when the check passes again. The generated dashboard shows the pipeline and this check loop as an animated "How this harness works" section with live numbers.
 
 ### The learning loop
 
 <p align="center">
-  <img src="docs/visuals/loop.svg" alt="A miss becomes a fix, not a reminder: repeated comments become rules, repeated one-off UI becomes components, greppable problems become sensors, and a rule that stops holding becomes an eval case." width="100%">
+  <img src="docs/visuals/loop.svg" alt="A miss becomes a fix, not a reminder: repeated comments become rules, repeated one-off UI becomes components, greppable problems become sensors, and a rule that stops holding becomes an eval case. With Ontology on, a problem a person resolves becomes a draft learning with its reasoning; once a person confirms it, it prevents and foresees repeats and auto-resolves them only when marked safe, and generic learnings travel to new harnesses. A point of view is allowed when a person owns it, with an alert." width="100%">
 </p>
+
+Every miss becomes a fix in a file, not a reminder. With the Ontology part on, the loop also learns from what people resolve: a resolved problem becomes a draft learning with its reasoning, and only after a person confirms it does it prevent, foresee or (when marked safe) auto-resolve the next one. Generic learnings travel from a master to every new harness. A hunch is allowed too, as a point of view a named person owns; it passes with an alert and a revisit date.
 
 ### Loops: work runs when it's due
 
@@ -181,7 +186,7 @@ The generated dashboard is one HTML file that opens from disk. It reads only wha
 ## Testing
 
 ```bash
-python3 evals/run_evals.py      # 104 deterministic checks across 4 fixture harnesses
+python3 evals/run_evals.py      # 107 deterministic checks across 4 fixture harnesses
 python3 tools/package_skill.py  # builds dist/harness-atelier.skill
 ```
 
