@@ -281,6 +281,64 @@ def check_tokens() -> None:
             "Use the token, or register the new value through system-update if it was approved.")
 
 
+# ---------------------------------------------------------------- growth signals
+# A harness starts at the Core tier and grows. These are not findings: they suggest an add-on part when the project
+# outgrows its tier, and scripts/add_part.py adds it. Thresholds are deliberately round; change them here if a team
+# decides otherwise (and log the decision).
+GROWTH: list[dict] = []
+TEAM_FOR_AUTOMATION, WEEKS_FOR_AUTOMATION, OPEN_TASKS_FOR_AUTOMATION, CLAIMS_FOR_ONTOLOGY = 3, 8, 20, 20
+REGULATED = re.compile(r"\b(regulated|regulator|compliance|audit(?:or|ed)?|GDPR|HIPAA|PCI|KYC|AML|PDPA|consent|"
+                       r"national ID|health data|medical|legal review|traceab\w*|personal data)\b", re.IGNORECASE)
+
+
+def grow(part: str, signal: str) -> None:
+    GROWTH.append({"part": part, "signal": signal, "add": f"python3 scripts/add_part.py {part.lower()}"})
+
+
+def _date(text: str):
+    try:
+        return dt.date.fromisoformat((text or "").strip()[:10])
+    except ValueError:
+        return None
+
+
+def check_growth(data: dict, config: dict) -> None:
+    on = {k for k in ("automation", "ontology") if config.get(k)}
+    if (R.ROOT / "scripts" / "ontology" / "gate.py").exists():
+        on.add("ontology")
+    if (R.ROOT / "scripts" / "automation" / "meta.py").exists():
+        on.add("automation")
+    tasks = data.get("tasks", {}).get("rows", [])
+    if "automation" not in on:
+        team = {t.get("name") for t in config.get("team") or [] if t.get("name")}
+        owners = {r.get("Owner", "").strip() for r in tasks if r.get("Owner", "").strip()}
+        people = max(len(team), len(owners))
+        if people >= TEAM_FOR_AUTOMATION:
+            grow("Automation", f"{people} people work on this project")
+        starts = [d for d in [_date(config.get("created", ""))] +
+                  [_date(r.get("Start", "")) for r in data.get("timeline", {}).get("rows", [])] if d]
+        if starts:
+            weeks = (dt.date.today() - min(starts)).days // 7
+            if weeks >= WEEKS_FOR_AUTOMATION:
+                grow("Automation", f"the project has run {weeks} weeks")
+        open_tasks = sum(1 for r in tasks if r.get("Status", "").strip().lower() != "done")
+        if open_tasks >= OPEN_TASKS_FOR_AUTOMATION:
+            grow("Automation", f"{open_tasks} open tasks")
+    if "ontology" not in on:
+        hits = set()
+        for rel in ("context/brief.md", "context/scope.md"):
+            p = R.ROOT / rel
+            if p.exists():
+                text = p.read_text(encoding="utf-8")
+                if not R.SEED_MARKER.search(text):  # a seeded file is still the template's guidance, not the project
+                    hits |= {m.lower() for m in REGULATED.findall(R.ASK_MARKER.sub("", text))}
+        if hits:
+            grow("Ontology", "the brief or scope mentions " + ", ".join(sorted(hits)))
+        claims = len(data.get("insights", {}).get("rows", []))
+        if claims >= CLAIMS_FOR_ONTOLOGY:
+            grow("Ontology", f"{claims} insights (claims) to keep traceable")
+
+
 # ---------------------------------------------------------------- report
 def check_ontology() -> None:
     """Only when the Ontology part is installed and on: the ledger is still append-only, and active learnings'
@@ -322,6 +380,7 @@ def main() -> int:
         check_master(data, config)
         check_handover_freshness(data)
         check_ontology()
+        check_growth(data, config)
         if not args.quick:
             check_seeds_and_asks(config)
             check_tokens()
@@ -330,7 +389,7 @@ def main() -> int:
     fails = [f for f in FINDINGS if f["severity"] == "fail"]
     if args.json:
         print(json.dumps({"findings": FINDINGS, "fails": len(fails),
-                          "warns": len(FINDINGS) - len(fails),
+                          "warns": len(FINDINGS) - len(fails), "growth": GROWTH,
                           "checked_at": dt.datetime.now().isoformat(timespec="seconds")}, indent=2))
     else:
         if not FINDINGS:
@@ -341,6 +400,8 @@ def main() -> int:
                 print(f"| {f['check']} | {f['severity']} | {f['evidence']} | {f['fix']} |")
             print(f"\nVerdict: {len(fails)} fail(s), {len(FINDINGS) - len(fails)} warn(s)."
                   + (" Not ready for review." if fails else " Ready for the gate."))
+        for g in GROWTH:
+            print(f"Growth signal: {g['signal']}. Consider the {g['part']} part: {g['add']}")
     return 1 if fails else 0
 
 

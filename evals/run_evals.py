@@ -123,6 +123,92 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
         check(f"{tag}: project rows in a master warn", fired(out, "Work in the master", "warn"))
 
 
+def interpreters() -> list[str]:
+    """This Python, the default python3 and a 3.9 if the machine has one (older Macs), each once by version."""
+    seen, out = set(), []
+    for c in [sys.executable, shutil.which("python3"), shutil.which("python3.9"), "/usr/bin/python3"]:
+        if not c or not Path(c).exists():
+            continue
+        code, ver = run([c, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"])
+        if code == 0 and ver.strip() not in seen:
+            seen.add(ver.strip())
+            out.append(c)
+    return out
+
+
+def git(cwd: Path, *args: str) -> None:
+    run(["git", "-c", "user.name=eval", "-c", "user.email=eval@example.com", *args], cwd=cwd)
+
+
+def tiers_suite(tmp: Path) -> None:
+    """A Core harness reports growth signals, and add_part.py grows it into Core + Automation + Ontology through the
+    harness's own scripts/add_part.py, without touching existing records; the added parts' tests then pass."""
+    cfg = json.loads((REPO / "evals" / "fixtures" / "agency-full.json").read_text())
+    cfg.update(automation=False, ontology=False)
+    cfg_path = tmp / "core.json"
+    cfg_path.write_text(json.dumps(cfg))
+    out = tmp / "core"
+    run([sys.executable, SCAFFOLD, "--config", cfg_path, "--out", out])
+    code, txt = run([sys.executable, VERIFY, out])
+    check("tiers: a Core harness verifies, with no add-on files", code == 0 and "Tier: Core." in txt
+          and not (out / "scripts" / "ontology").exists() and not (out / "scripts" / "automation").exists(), txt[-300:])
+
+    def growth() -> list[str]:
+        return [g["part"] for g in json.loads(run([sys.executable, "scripts/harness_check.py", "--json"], cwd=out)[1])["growth"]]
+    check("tiers: a team of 3 is a growth signal for Automation", "Automation" in growth())
+    brief = out / "context" / "brief.md"
+    brief.write_text("# Brief\n\n## Hard constraints\n\nThe flow collects national ID numbers and must pass the "
+                     "client's compliance review.\n")
+    check("tiers: a regulated brief is a growth signal for Ontology", "Ontology" in growth())
+
+    git(out, "init", "-q", "-b", "main")
+    git(out, "add", "-A")
+    git(out, "commit", "-q", "-m", "core")
+    run(["git", "init", "-q", "--bare", tmp / "core-remote.git"])
+    git(out, "remote", "add", "origin", str(tmp / "core-remote.git"))
+    git(out, "push", "-q", "-u", "origin", "main")
+    before = {p.name: p.read_bytes() for p in (out / "records").glob("*.md")}
+    env = dict(os.environ, HARNESS_ATELIER=str(SKILL))
+    adds = {}
+    for part in ("ontology", "automation", "ontology"):  # the second ontology run proves re-running is safe
+        p = subprocess.run([sys.executable, "scripts/add_part.py", part], cwd=out, capture_output=True, text=True,
+                           env=env, timeout=120)
+        adds.setdefault(part, []).append(json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-300:]})
+    after = {p.name: p.read_bytes() for p in (out / "records").glob("*.md")}
+    check("add_part: adds Ontology and Automation through the harness's own script",
+          all("error" not in r for rs in adds.values() for r in rs) and adds["ontology"][0]["written"]
+          and adds["automation"][0]["written"], str(adds)[:300])
+    check("add_part: existing records untouched (only the new evidence record added)",
+          all(after[n] == b for n, b in before.items()) and set(after) - set(before) == {"evidence.md"},
+          str(sorted(set(after) - set(before))))
+    again = adds["ontology"][1]
+    hooks = json.loads((out / ".claude" / "settings.json").read_text())["hooks"]
+    pre = json.dumps(hooks["PreToolUse"])
+    wired = sum(1 for e in hooks["PreToolUse"] for h in e["hooks"] if "ontology_pre.py" in h["command"])
+    check("add_part: ontology hooks wired once, after the harness's own; re-running writes nothing",
+          not again["written"] and not again["changed"] and wired == 1
+          and pre.index("confidential_guard") < pre.index("ontology_pre.py"),
+          "written=%s changed=%s wired=%d" % (again["written"], again["changed"], wired))
+    claude = (out / "CLAUDE.md").read_text()
+    conf = json.loads((out / "harness.config.json").read_text())
+    check("add_part: CLAUDE.md and the config name both parts",
+          "<!-- part: ontology -->" in claude and "<!-- part: automation -->" in claude and "None yet" not in claude
+          and conf.get("ontology") is True and conf.get("automation") is True)
+    git(out, "add", "-A")
+    git(out, "commit", "-q", "-m", "add parts")
+    git(out, "push", "-q")
+    for py in interpreters():
+        _, ver = run([py, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"])
+        code, txt = run([py, "-m", "unittest", "discover", "-s", "evals/tests"], cwd=out)
+        check(f"add_part: the harness's tests pass with the Ontology part (python {ver.strip()})", code == 0, txt[-300:])
+        code, txt = run([py, "-m", "unittest", "discover", "-s", "scripts/automation"], cwd=out)
+        check(f"add_part: the Automation part's tests pass (python {ver.strip()})", code == 0, txt[-300:])
+    code, txt = run([sys.executable, VERIFY, out])
+    check("add_part: verify passes and reports Core + Automation + Ontology",
+          code == 0 and "Tier: Core + Automation + Ontology." in txt, txt[-300:])
+    check("add_part: growth signals clear once the parts are added", not growth())
+
+
 def gate(root: Path, which: str, rel: str, **tool_input):
     """Run an ontology hook with real hook JSON, as Claude Code would."""
     data = {"session_id": "eval", "cwd": str(root), "tool_name": "Write" if "content" in tool_input else "Edit",
@@ -197,6 +283,35 @@ def repo_hygiene(tmp: Path) -> None:
     check("hero.svg labels and alt text name every part in SKILL.md", len(parts) >= 7 and labels == parts and not missing,
           "parts=%s labels=%s missing=%s" % (parts, labels, missing))
 
+    # Part names and tiers can't drift apart: SKILL.md's table, the README's table, the hero ring, the verifier and the
+    # scaffold all say the same thing.
+    readme = (REPO / "README.md").read_text()
+    def table(text: str, heading: str) -> list[tuple[str, str]]:
+        block = text.split(heading, 1)[1].split("\n## ", 1)[0].split("\n### ", 1)[0]
+        return re.findall(r"^\| \*\*([^*]+)\*\*[^|]*\| (Core|Add-on)\b[^|]*\|", block, re.M)
+    skill_rows, readme_rows = table((SKILL / "SKILL.md").read_text(), "## What gets built"), table(readme, "## What it builds")
+    hero_tiers = re.findall(r'class="node (core|addon)"', hero)
+    sys.path.insert(0, str(SKILL / "scripts"))
+    import scaffold as S
+    import verify_harness as V
+    core = [n for n, t in skill_rows if t == "Core"]
+    addons = [n for n, t in skill_rows if t == "Add-on"]
+    check("part names match across SKILL.md, README and the hero", len(skill_rows) == 7 and skill_rows == readme_rows
+          and labels == [n for n, _ in skill_rows], "skill=%s readme=%s hero=%s" % (skill_rows, readme_rows, labels))
+    check("tiers match across SKILL.md, README, the hero, the scaffold and the verifier",
+          core == S.CORE == V.CORE and addons == list(S.ADDONS)
+          and hero_tiers == ["core" if t == "Core" else "addon" for _, t in skill_rows],
+          "core=%s addons=%s scaffold=%s/%s verify=%s hero=%s" % (core, addons, S.CORE, list(S.ADDONS), V.CORE, hero_tiers))
+
+    # The other diagrams can't fall behind the Ontology part either: each names its piece in a label or its <desc>.
+    for name, terms in (("checks", ["write gate", "ontology", "discernment"]),
+                        ("loop", ["learning", "a person confirms", "point of view"]),
+                        ("evals", ["ontology", "adversarial", "meta-harness"])):
+        text = re.sub(r"<style>.*?</style>", " ", (vis / f"{name}.svg").read_text(), flags=re.S)
+        text = re.sub(r"<[^>]+>", " ", text).lower()
+        gone = [t for t in terms if t not in text]
+        check(f"{name}.svg shows what Automation and Ontology add ({', '.join(terms)})", not gone, "missing: %s" % gone)
+
     plugin = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     paths = [s for p in plugin["plugins"] for s in p.get("skills", [])]
     check("marketplace skill paths exist", all((REPO / s).exists() for s in paths), str(paths))
@@ -207,6 +322,7 @@ def main() -> int:
         tmp = Path(td)
         for cfg in sorted((REPO / "evals" / "fixtures").glob("*.json")):
             fixture_suite(cfg, tmp)
+        tiers_suite(tmp)
         repo_hygiene(tmp)
     width = max(len(n) for n, _, _ in RESULTS)
     for name, ok, detail in RESULTS:

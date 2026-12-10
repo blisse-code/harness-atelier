@@ -4,16 +4,17 @@
     python3 verify_harness.py /path/to/harness
 
 Runs real tests, not a file listing:
-  1. Every part (Rails, Memory, Moves, Checks, Loop, and Ontology when the config enables it) has its files,
-     and the ontology hooks are registered in .claude/settings.json.
+  1. Every Core part (Rails, Memory, Moves, Checks, Learning) has its files, and so does each add-on the
+     config switches on (Automation, Ontology); the ontology hooks are registered in .claude/settings.json.
   2. Every record parses against .harness/schema.json.
   3. The sensors run and return a verdict.
   4. The write-time guard blocks a planted confidential term (uses a throwaway
      term, never one of the real ones, and changes nothing on disk).
   5. Hooks in .claude/settings.json point at files that exist.
   6. The dashboard builds.
-Then prints a scorecard per part (working / thin / absent) and a maturity
-label (sketch, wireframe, prototype, production), with the evidence for each.
+Then prints a scorecard per part (working / thin / absent), the tier (Core, plus any add-ons), a maturity
+label (sketch, wireframe, prototype, production) and any growth signals, with the evidence for each.
+Maturity is scored on the Core parts; an add-on that is switched on but not working caps it at prototype.
 
 It never writes into the harness except dashboard/data.js (a build product).
 """
@@ -35,8 +36,11 @@ PARTS = {
     "Checks": ["scripts/harness_check.py", "scripts/records.py", ".harness/schema.json", "docs/gate-rubric.md",
                "records/gate-log.md", "evals/README.md", "evals/EVALS.md", "evals/tests/test_harness.py",
                "evals/run.py", "evals/cases.json", ".claude/skills/evals/SKILL.md"],
-    "Loop": ["docs/evolution.md", "docs/decisions.md", "records/past-work.md"],
+    "Learning": ["docs/evolution.md", "docs/decisions.md", "records/past-work.md"],
 }
+CORE = list(PARTS)  # the tier every project starts with; must match SKILL.md's parts table (an eval checks it)
+AUTOMATION_PART = [f"scripts/automation/{f}" for f in ("meta.py", "improve.py", "harness.py", "test_meta.py",
+                                                         "test_improve.py")]
 ONTOLOGY_PART = [".harness/ontology.json", ".harness/sources.json", "docs/ontology.md", "learnings/README.md",
                  "ontologies/core/core.jsonld", "ontologies/core/context.jsonld", "ontologies/core/shapes.jsonld",
                  "ontologies/core/policies.jsonld", "ontologies/packs/_template/pack.json",
@@ -72,6 +76,8 @@ def main() -> int:
     master = cfg.get("role") == "master"
     if "design" not in tracks:
         PARTS["Rails"] = [f for f in PARTS["Rails"] if not f.startswith("system/")]
+    if cfg.get("automation"):
+        PARTS["Automation"] = AUTOMATION_PART
     if cfg.get("ontology"):
         PARTS["Ontology"] = ONTOLOGY_PART + (["records/evidence.md"] if "research" in tracks else [])
     for part, files in PARTS.items():
@@ -93,7 +99,7 @@ def main() -> int:
         problems.append(f"record drift: {drift}")
 
     code, out = run([sys.executable, "scripts/harness_check.py", "--json"], root)
-    sens = {"fails": 0}
+    sens = {"fails": 0, "growth": []}
     try:
         sens = json.loads(out)
         sensor_line = f"sensors ran: {sens['fails']} fail(s), {sens['warns']} warn(s)"
@@ -152,28 +158,34 @@ def main() -> int:
     asks = sum(len(ASK.findall(p.read_text(encoding="utf-8"))) for p in root.rglob("*.md")
                if ".git" not in p.parts)
 
-    states = [r["state"] for r in results.values()]
-    if problems or "absent" in states:
+    states = [results[p]["state"] for p in CORE]
+    addons = [p for p in results if p not in CORE]
+    addon_ok = all(results[p]["state"] == "working" for p in addons)
+    if problems or "absent" in states or any(results[p]["state"] == "absent" for p in addons):
         maturity = "sketch"
     elif states.count("working") <= 2 or sens.get("fails", 0):
         maturity = "wireframe"
-    elif states.count("working") < len(states) or asks:
+    elif states.count("working") < len(states) or asks or not addon_ok:
         maturity = "prototype"
     else:
         maturity = "production"
+    tier = "Core" + "".join(f" + {p}" for p in addons)
 
-    print("| Part | State | Evidence |\n|---|---|---|")
+    print("| Part | Tier | State | Evidence |\n|---|---|---|---|")
     for part, r in results.items():
         ev = []
         if r["missing"]:
             ev.append("missing: " + ", ".join(r["missing"]))
         if r["seeded"]:
             ev.append("still seeded: " + ", ".join(r["seeded"]))
-        print(f"| {part} | {r['state']} | {'; '.join(ev) or 'all files present and filled'} |")
+        print(f"| {part} | {'Core' if part in CORE else 'Add-on'} | {r['state']} | {'; '.join(ev) or 'all files present and filled'} |")
     print(f"\nTests: {sensor_line}; {guard_line}; {hook_line}; {dash_line}; "
           f"records parse {'cleanly' if not drift else 'WITH DRIFT'}; {eval_line}; {asks} open [[ASK]] marker(s).")
     if master:
         print("Role: master (per-project seeds in context/ and system/ are expected to stay seeded).")
+    print(f"Tier: {tier}.")
+    for g in sens.get("growth", []):
+        print(f"Growth signal: {g['signal']}. Consider the {g['part']} part: {g['add']}")
     print(f"Maturity: {maturity}. " + {
         "sketch": "Something structural is missing or broken; fix the problems listed before anyone uses it.",
         "wireframe": "The structure works but most parts are still empty, or the sensors report fails.",
