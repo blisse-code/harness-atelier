@@ -134,7 +134,7 @@ Context rules land in the generated `CLAUDE.md` automatically from `references/c
 - `references/components.md`: how to tailor each generated file, write a stage skill, add a sensor or a record.
 - `references/loops.md`: orchestration loop and meta-harness: terms with sources, the designs that held up, the pitfalls met live, usage cost and when to run.
 - `assets/loops/`: reference scripts and tests for both loops.
-- `references/ontology.md`: the Ontology part: what it is, tiers and why Tier A, rules R-CORE-001..007, points of view, reasoning capture, the learning loop and master inheritance, pitfalls from the pilot.
-- `assets/ontology/`: the Ontology part the scaffold copies when enabled: `ontologies/` (core and a starter pack), `scripts/ontology/`, three hooks, `.harness/ontology.json`, `records/evidence.md`, `learnings/README.md`, `docs/ontology.md` and `evals/tests/test_ontology.py`.
+- `references/ontology.md`: the Ontology part: what it is, tiers and why Tier A, rules R-CORE-001..011 (with the discernment layer and its accepted and rejected constructs), graph v2 and concept tagging, waivers, points of view, reasoning capture, the learning loop and master inheritance, pitfalls from the pilot.
+- `assets/ontology/`: the Ontology part the scaffold copies when enabled: `ontologies/` (core and a starter pack), `scripts/ontology/`, three hooks, `.harness/ontology.json`, `records/evidence.md`, `learnings/README.md`, `docs/ontology.md`, `evals/rubrics/discernment.md` and the tests in `evals/tests/` (`test_ontology.py`, `test_ontology_graph_v2.py`, `test_discernment.py`).
 - `references/lessons.md`: failure modes found while building and running real harnesses, and the fix each needed.
 - `references/contexts/*.rules.md`: per-context rules inserted into `CLAUDE.md`.

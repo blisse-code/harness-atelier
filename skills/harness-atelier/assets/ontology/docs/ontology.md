@@ -6,7 +6,7 @@ The records stay the truth: `records/insights.md`, `records/evidence.md`, `docs/
 
 | Part | Where | What it does |
 |---|---|---|
-| Core | `ontologies/core/` | Classes and relations (JSON-LD with SKOS, PROV-O, ODRL and Schema.org terms), SHACL-subset shapes, rules R-CORE-001 to 007 with their default mode |
+| Core | `ontologies/core/` | Classes and relations (JSON-LD with SKOS, PROV-O, ODRL and Schema.org terms), SHACL-subset shapes, rules R-CORE-001 to 011 with their default mode; `discernment.jsonld`, the means-of-knowledge scheme, criteria and lenses |
 | Pack | `ontologies/packs/<pack>/` | Domain terms and synonyms, sensitivity levels, restrictions with display, error and build rules, the prototype fields classified so far |
 | Store | `.harness/.cache/ontology.sqlite` (gitignored) | Nodes, edges with provenance (who, session, time, confidence, evidence IDs), a full-text index. Rebuilt from the records at any time |
 | Gates | `.claude/hooks/ontology_pre.py`, `ontology_post.py` | Pre: shape and rules on the rows or fields a write adds; blocks with exit 2. Post: re-reads the file into the graph, fact-checks it, applies approved fixes, drafts learnings |
@@ -93,6 +93,26 @@ Then set `"pack": "retail"` in `.harness/ontology.json`. A field concept carries
 2. Write the check in `scripts/ontology/policy.py` returning `payload(rule_id, subject, expected, found, hint)`, and call it from `check_write`.
 3. Add a test in `evals/tests/` that a bad write is blocked or warned with the exact payload and the fixed write passes.
 4. Run `cli.py check` on the real records and count the false alarms before choosing `block`.
+
+## One graph, tagged by concept
+
+The graph holds more than the records: change requests (`records/changes.md`), gate runs (`records/gate-log.md`, as findings that check a deliverable), team availability (the Team availability table in `context/timeline.md`), the team (`harness.config.json`), learnings, ledger events and the pack's taxonomy. A record ID cited in any cell (`T12`, `F3`, `C1`, `D4`, `I-7`) becomes an edge; a task's Source cell `addresses` the feedback it answers. A point of view can sit on a decision row too: `[PoV: owner; why: …; revisit: YYYY-MM-DD]` in its Decision or Basis cell. Every node is tagged `about` the pack concepts its text names (label, altLabel, hiddenLabel, with plurals and the pack's `abbreviations`), so three phrasings of one question reach the same records.
+
+The context hook injects only when a prompt names a specific concept or at least two distinctive words (rare in the graph; a teammate's name counts), and the best match clears a threshold. Talk about the harness itself, chat, harness notifications and reports relayed from other sessions get nothing. `cli.py context "<prompt>"` shows what it would inject and why; `cli.py concepts <text>` and `cli.py about <concept>` show the tagging.
+
+## Discernment: how a thing is known
+
+Each evidence row's Type says how it is known, and that sets its weight: `Observation: …` 1.0, `Primary source: …` (the authority on the fact: statute, regulator, the client's own document, an interview about the person's own experience) 0.8, `Inference: …` 0.7, `Comparison: …` and `Secondary source: …` 0.5, `Absence: …` 0.4, `Presumption: …` 0.3, a plan or brief 0 (not evidence). R-CORE-008 to 011 read it; `evals/rubrics/discernment.md` holds the eight evaluator checks the gate adds (NN1-NN4: strip what carries nothing, cite every load-bearing claim, name the counter-case, show each claim's means; SP1-SP4: cause not symptom, the whole kept intact, no silent compliance with an ask that contradicts the evidence, no novelty over a proven pattern).
+
+```
+python3 scripts/ontology/cli.py discernment              # high claims meeting the bar, evidence by means, stale evidence, proven recommendations, feedback acceptance
+python3 scripts/ontology/cli.py discernment --validate   # every principle, criterion and lens points at a rule or check that exists
+python3 scripts/ontology/cli.py discernment --lens product-ui
+```
+
+## Waivers and recommendation columns
+
+The owner can accept a finding instead of fixing it: add `{"rule": "R-CORE-008", "subject": "I-12", "by": "<login>", "why": "<reason>"}` to `waived` in `.harness/ontology.json`. A waiver without `by` and `why` is ignored, and it covers that subject only. Recommendations are read from table columns named in `recommendation_columns` (default `Recommendation`); add a to-be table's column, e.g. `To-be fix`, so R-CORE-003 and 009 judge it too.
 
 ## SDK and CLI
 

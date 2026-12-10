@@ -158,7 +158,7 @@ def variables(cfg: dict) -> dict:
         rails.append("- **System speed:** " + SPEED_GUIDANCE.get(ds.get("speed") or "new"))
     if ontology_on(cfg):
         rails.append("- **Ontology gates:** hooks check every claim, evidence row, decision and prototype field as it is "
-                     "written (rules R-CORE-001 to 007, `docs/ontology.md`). A block names the rule, what was found and the fix: "
+                     "written (rules R-CORE-001 to 011, `docs/ontology.md`). A block names the rule, what was found and the fix: "
                      "fix the write, don't work around the gate. Off in one edit: `.harness/ontology.json`.")
     moves = [("A new brief, request or project arrives", "`intake`"),
              ("Feedback arrives (meeting, email, comments)", "`feedback-to-changes`"),

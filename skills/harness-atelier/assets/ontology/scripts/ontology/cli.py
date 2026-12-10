@@ -5,6 +5,10 @@
   python3 scripts/ontology/cli.py query <text>            text search + 1-hop graph context
   python3 scripts/ontology/cli.py fields [--screen X]     field requirements checklist per screen
   python3 scripts/ontology/cli.py migrate-evidence [--apply]   propose (or write) E- rows from insights' Evidence cells
+  python3 scripts/ontology/cli.py concepts <text>         which pack concepts a text maps to
+  python3 scripts/ontology/cli.py about <concept>         the records tagged with a concept (id or label)
+  python3 scripts/ontology/cli.py context <prompt>        what the context hook would inject, and why
+  python3 scripts/ontology/cli.py discernment [--validate | --lens product-ui]   metrics, lens graph check, lens criteria
   More: claims-for, evidence-chain, constraints-on, decisions-about, search, coverage, pov, add-evidence,
   link-claim-evidence, classify-field, add-pov, ledger, new-pack, validate-pack, learnings (see docs/ontology.md).
 """
@@ -25,7 +29,7 @@ import policy  # noqa: E402
 
 EVIDENCE_HEAD = """# Evidence
 
-One row per captured data point a claim can rest on, with a Source that resolves: a file in this repo (e.g. `work/research/interviews/p3.md`) or a source registered in `.harness/sources.json` (`source:<id>`). An insight in `records/insights.md` cites its evidence by `E-` ID in its Evidence cell. A high-confidence insight, or one marked In ux-context yes, must cite at least one `E-` row whose Source resolves (rule R-CORE-001, enforced by `.claude/hooks/ontology_pre.py`). Type: the kind of source. Captured: YYYY-MM-DD.
+One row per captured data point a claim can rest on, with a Source that resolves: a file in this repo (e.g. `work/research/interviews/p3.md`) or a source registered in `.harness/sources.json` (`source:<id>`). An insight in `records/insights.md` cites its evidence by `E-` ID in its Evidence cell. A high-confidence insight, or one marked In ux-context yes, must cite at least one `E-` row whose Source resolves (rule R-CORE-001, enforced by `.claude/hooks/ontology_pre.py`). Type: the kind of source, worded so its means of knowledge shows (rule R-CORE-008, `ontologies/core/discernment.jsonld`): `Observation: …` (usability session, analytics, audit capture), `Primary source: …` (statute, regulator, the client's own document, an interview), `Inference: …`, `Comparison: …` (benchmark), `Secondary source: …` (article, third-party statistic), `Absence: …` (with the search scope), `Presumption: …`. A research brief or plan is not evidence. Captured: YYYY-MM-DD.
 
 | ID | Evidence | Source | Type | Captured | Notes |
 |---|---|---|---|---|---|
@@ -43,6 +47,45 @@ def cmd_ingest(root, a):
     k.close()
 
 
+def cmd_concepts(root, a):
+    import sdk
+    _emit(sdk.concepts_for(root, " ".join(a.text)))
+
+
+def cmd_about(root, a):
+    import sdk
+    r = _sdk_raw(sdk.about, root, " ".join(a.concept), a.limit)
+    if isinstance(r, int):
+        return r
+    _emit({"concept": r["concept"], "label": r["label"], "count": r["count"],
+           "nodes": [{"id": n["id"], "type": n["type"], "text": (n["text"] or n["label"])[:160], "source": n["source_uri"]} for n in r["nodes"]]})
+
+
+def cmd_context(root, a):
+    import context
+    import concepts as C
+    text = " ".join(a.text)
+    k = store(root)
+    try:
+        ingest.refresh(root, k, ingest.graph_files(root), agent="agent:cli", prune=True)
+        hits, q = context.rank(k, common.ontology(root), text, limit=5)
+        q["inject"] = context.relevant(q, hits)
+        q["hits"] = [{"id": h[2]["id"], "type": h[2]["type"], "concept_score": h[0], "term_score": h[1]} for h in hits]
+        _emit(q)
+        print(context.build(root, text, k) or "(nothing injected)")
+    finally:
+        k.close()
+
+
+def _sdk_raw(fn, *a, **kw):
+    import sdk
+    try:
+        return fn(*a, **kw)
+    except sdk.Refused as e:
+        sys.stderr.write(json.dumps(e.payload, ensure_ascii=False) + "\n")
+        return 2
+
+
 def all_violations(root, onto):
     vs = []
     ctx = policy.Context.from_files(root)
@@ -56,7 +99,8 @@ def all_violations(root, onto):
         rel = os.path.relpath(p, root).replace(os.sep, "/")
         if "node_modules" not in rel and rel.endswith((".html", ".js")):
             vs += policy.check_write(root, onto, rel, "", common.read(p))
-    return vs
+    seen = set()  # a claim is re-checked from both insights.md and evidence.md: report it once
+    return [v for v in vs if not ((v["rule_id"], v["subject"], v["found"]) in seen or seen.add((v["rule_id"], v["subject"], v["found"])))]
 
 
 def cmd_check(root, a):
@@ -262,7 +306,7 @@ def cmd_learn(root, a):
         if a.action == "list":
             return _emit([{"id": x["id"], "status": x["status"], "problem": x["problem"]["statement"], "fix": x["resolution"]["fix"],
                            "why": x["reasoning"].get("why") or "(reasoning missing)", "scope": x.get("scope")}
-                          for x in L.load(root) if not a.status or x["status"] == a.status])
+                          for x in __import__("sdk").learnings(root) if not a.status or x["status"] == a.status])
         if a.action == "answer":
             fields = {k: getattr(a, k) for k in ("why", "scope", "fix") if getattr(a, k)}
             for k in ("prevention", "foresight", "autoresolve"):
@@ -304,6 +348,9 @@ def main(argv=None):
         sub.add_parser(name).add_argument("text", nargs="+")
     sub.add_parser("evidence-chain").add_argument("claim")
     sub.add_parser("coverage")
+    sub.add_parser("concepts").add_argument("text", nargs="+")
+    x = sub.add_parser("about"); x.add_argument("concept", nargs="+"); x.add_argument("--limit", type=int, default=50)
+    sub.add_parser("context").add_argument("text", nargs="+")
     sub.add_parser("pov")
     x = sub.add_parser("add-evidence"); x.add_argument("evidence"); x.add_argument("source"); x.add_argument("--type", default="")
     x.add_argument("--captured"); x.add_argument("--notes", default=""); x.add_argument("--why")
@@ -315,6 +362,7 @@ def main(argv=None):
     x.add_argument("--out"); x.add_argument("--verify", action="store_true")
     x = sub.add_parser("new-pack"); x.add_argument("name"); x.add_argument("--from", dest="src", default="_template")
     sub.add_parser("validate-pack").add_argument("name")
+    x = sub.add_parser("discernment"); x.add_argument("--validate", action="store_true"); x.add_argument("--lens")
     x = sub.add_parser("learnings")
     x.add_argument("action", choices=["seed", "list", "answer", "approve", "reject", "alerts", "autoresolve", "export-generic"])
     x.add_argument("id", nargs="?"); x.add_argument("--by"); x.add_argument("--why"); x.add_argument("--scope", choices=["project", "generic"])
@@ -324,7 +372,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = common.root_dir(a.root)
     table = {"ingest": cmd_ingest, "check": cmd_check, "query": cmd_query, "fields": cmd_fields, "migrate-evidence": cmd_migrate,
-             "ledger": cmd_ledger, "new-pack": cmd_pack, "validate-pack": cmd_pack, "learnings": cmd_learn}
+             "ledger": cmd_ledger, "new-pack": cmd_pack, "validate-pack": cmd_pack, "learnings": cmd_learn,
+             "concepts": cmd_concepts, "about": cmd_about, "context": cmd_context,
+             "discernment": lambda r, a: __import__("discernment").main(r, a)}
     return table.get(a.cmd, cmd_sdk)(root, a) or 0
 
 

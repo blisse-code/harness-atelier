@@ -181,7 +181,7 @@ The generated dashboard is one HTML file that opens from disk. It reads only wha
 ## Testing
 
 ```bash
-python3 evals/run_evals.py      # 83 deterministic checks across 4 fixture harnesses
+python3 evals/run_evals.py      # 104 deterministic checks across 4 fixture harnesses
 python3 tools/package_skill.py  # builds dist/harness-atelier.skill
 ```
 

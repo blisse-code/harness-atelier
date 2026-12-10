@@ -24,16 +24,24 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+VERSION = 2  # bump when the schema or the FTS tokenizer changes: the store is dropped and rebuilt from the records
+
+
 class KG:
     def __init__(self, path):
         d = os.path.dirname(path)
         if d and path != ":memory:":
             os.makedirs(d, exist_ok=True)
+        self.root = os.path.dirname(os.path.dirname(os.path.abspath(path))) if path != ":memory:" else ""
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
+        if self.db.execute("PRAGMA user_version").fetchone()[0] != VERSION:
+            for t in ("nodes", "edges", "files", "nodes_fts"):
+                self.db.execute("DROP TABLE IF EXISTS %s" % t)
+            self.db.execute("PRAGMA user_version=%d" % VERSION)
         self.db.executescript(SCHEMA)
-        try:
-            self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(id UNINDEXED, text)")
+        try:  # porter: 'reviewers' finds 'reviewer'
+            self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(id UNINDEXED, text, tokenize='porter unicode61')")
             self.fts = True
         except sqlite3.OperationalError:  # shortcut: no FTS5 in this SQLite build, search falls back to LIKE
             self.fts = False
@@ -108,6 +116,36 @@ class KG:
             return [r[0] for r in self.db.execute("SELECT id FROM nodes_fts WHERE nodes_fts MATCH ? ORDER BY rank LIMIT ?", (q, limit))]
         return [r[0] for r in self.db.execute("SELECT id FROM nodes WHERE text LIKE ? LIMIT ?", ("%" + text + "%", limit))]
 
+    def df(self, word):
+        """How many nodes contain `word` (FTS, so stemmed); 0 without FTS5."""
+        if not self.fts or not word.replace('"', ""):
+            return 0
+        return self.db.execute("SELECT count(*) FROM nodes_fts WHERE nodes_fts MATCH ?", ('"%s"' % word.replace('"', ""),)).fetchone()[0]
+
+    def total(self):
+        return self.db.execute("SELECT count(*) FROM nodes").fetchone()[0]
+
+    def about(self, concepts):
+        """{node id: set(concepts)} for nodes tagged `about` any of `concepts`."""
+        out = {}
+        cs = list(concepts)
+        for i in range(0, len(cs), 500):
+            q = "SELECT subject, object FROM edges WHERE predicate='about' AND object IN (%s)" % ",".join("?" * len(cs[i:i + 500]))
+            for s, o in self.db.execute(q, cs[i:i + 500]):
+                out.setdefault(s, set()).add(o)
+        return out
+
+    def concept_df(self):
+        return dict(self.db.execute("SELECT object, count(*) FROM edges WHERE predicate='about' GROUP BY object").fetchall())
+
+    def files(self):
+        return [r[0] for r in self.db.execute("SELECT source_file FROM files")]
+
+    def drop_file(self, source_file):
+        self.replace_file(source_file, [], [])
+        self.db.execute("DELETE FROM files WHERE source_file=?", (source_file,))
+        self.db.commit()
+
     def neighbours(self, nid, hops=1):
         """Edges within `hops` of a node, either direction."""
         seen, frontier, out = {nid}, {nid}, []
@@ -125,4 +163,5 @@ class KG:
     def counts(self):
         return {"nodes": self.db.execute("SELECT count(*) FROM nodes").fetchone()[0],
                 "edges": self.db.execute("SELECT count(*) FROM edges").fetchone()[0],
-                "by_type": dict(self.db.execute("SELECT type, count(*) FROM nodes GROUP BY type").fetchall())}
+                "by_type": dict(self.db.execute("SELECT type, count(*) FROM nodes GROUP BY type").fetchall()),
+                "by_predicate": dict(self.db.execute("SELECT predicate, count(*) FROM edges GROUP BY predicate").fetchall())}

@@ -28,7 +28,7 @@ class PostconditionFailed(Exception):
 def open_kg(root):
     """The store, with any graph file changed since its last ingest (a pull, a Bash edit) re-read first."""
     k = kgmod.KG(os.path.join(root, common.STORE))
-    ingest.refresh(root, k, ingest.graph_files(root), agent="agent:sdk")
+    ingest.refresh(root, k, ingest.graph_files(root), agent="agent:sdk", prune=True)
     return k
 
 
@@ -38,12 +38,52 @@ def today():
 
 # ------------------------------------------------------------------ dates (working days only)
 
-def add_workdays(root, day, n):
-    """`day` plus n working days (weekends skipped). shortcut: no holidays or leave, the harness has no calendar of them."""
+def away(root, k=None):
+    """(from, to, who, what) per team availability row, read from the graph's Absence nodes."""
+    own = k is None
+    k = k or open_kg(root)
+    try:
+        return [(n["props"]["from"], n["props"]["to"], n["props"].get("who", "").lower(), n["props"].get("what", ""))
+                for n in k.nodes(type_="Absence")]
+    finally:
+        if own:
+            k.close()
+
+
+def unavailable(root, person, k=None):
+    """Dates a stakeholder is unavailable (Stakeholder -unavailableOn-> date:…)."""
+    own = k is None
+    k = k or open_kg(root)
+    try:
+        pid = person if person.startswith(("person:", "stakeholder:")) else ingest.person_id(person)
+        return sorted(e["object"][5:] for e in k.edges(subject=pid, predicate="unavailableOn"))
+    finally:
+        if own:
+            k.close()
+
+
+def _non_working(day, off):
+    """A weekend, or a day a team-wide availability row (who: team, all or everyone) covers."""
+    if datetime.date.fromisoformat(day).weekday() >= 5:
+        return True
+    return any(a <= day <= b and re.search(r"\b(team|all|everyone)\b", who) for a, b, who, _ in off)
+
+
+def _workdays(day, n, off):
     d = datetime.date.fromisoformat(day)
     while n:
         d += datetime.timedelta(days=1)
-        n -= d.weekday() < 5
+        n -= not _non_working(d.isoformat(), off)
+    return d.isoformat()
+
+
+def add_workdays(root, day, n, k=None):
+    """`day` plus n working days (no weekends, and none of the team-wide days off in context/timeline.md's
+    Team availability table, via the graph)."""
+    d, off = datetime.date.fromisoformat(day), away(root, k)
+    while n:
+        d += datetime.timedelta(days=1)
+        n -= not _non_working(d.isoformat(), off)
     return d.isoformat()
 
 
@@ -58,24 +98,66 @@ def _typed(k, ids, types):
     return out
 
 
-def search(root, text, limit=8, k=None):
-    """Hybrid lexical + graph search: FTS hits, expanded 1 hop along the ontology's relations."""
+def ranked(root, text, types=None, limit=10, k=None):
+    """Nodes for `text`, ranked by concept overlap first, then IDF-weighted terms (context.rank)."""
+    import context
     own = k is None
     k = k or open_kg(root)
     try:
-        hits = k.search(text, limit)
-        return [{"node": k.node(h), "edges": k.neighbours(h, 1)} for h in hits if k.node(h)]
+        hits, _ = context.rank(k, common.ontology(root), text, types=set(types) if types else None, limit=limit)
+        return [h[2] for h in hits]
+    finally:
+        if own:
+            k.close()
+
+
+def search(root, text, limit=8, k=None):
+    """Hybrid search: concept overlap, then terms, expanded 1 hop along the ontology's relations."""
+    own = k is None
+    k = k or open_kg(root)
+    try:
+        return [{"node": n, "edges": k.neighbours(n["id"], 1)} for n in ranked(root, text, None, limit, k)]
+    finally:
+        if own:
+            k.close()
+
+
+def concepts_for(root, text):
+    """[{id, label}] the pack concepts a text maps to (with their broader concepts)."""
+    import concepts
+    t = concepts.Tagger(common.ontology(root))
+    return [{"id": c, "label": t.label(c), "direct": c in t.tag(text, expand=False)} for c in sorted(t.tag(text))]
+
+
+def about(root, concept, limit=50):
+    """The nodes tagged `about` a concept (id or any label), most specific type first."""
+    import concepts
+    t = concepts.Tagger(common.ontology(root))
+    cid = t.resolve(concept)
+    if not cid:
+        raise Refused("SDK-about", concept, "a concept id or label from the pack taxonomy", "no concept matches", "Try `cli.py concepts <text>`.")
+    k = open_kg(root)
+    try:
+        ids = sorted(k.about([cid]))
+        return {"concept": cid, "label": t.label(cid), "count": len(ids), "nodes": [k.node(i) for i in ids[:limit]]}
+    finally:
+        k.close()
+
+
+def learnings(root, status=None, k=None):
+    """Learnings (drafts and active) from the graph's Learning nodes; each carries the whole item in props."""
+    own = k is None
+    k = k or open_kg(root)
+    try:
+        out = [n["props"] for n in k.nodes(type_="Learning")]
+        return sorted([x for x in out if not status or x.get("status") == status], key=lambda x: int(x["id"][2:]) if x["id"][2:].isdigit() else 0)
     finally:
         if own:
             k.close()
 
 
 def claims_for(root, topic, limit=10):
-    k = open_kg(root)
-    try:
-        return _typed(k, k.search(topic, limit * 3), ("Claim", "PointOfView"))[:limit]
-    finally:
-        k.close()
+    return ranked(root, topic, ("Claim", "PointOfView"), limit)
 
 
 def evidence_chain(root, claim_id):
@@ -94,8 +176,8 @@ def evidence_chain(root, claim_id):
 def constraints_on(root, subject, limit=10):
     k = open_kg(root)
     try:
-        hits = _typed(k, k.search(subject, limit * 3), ("Constraint", "Regulation"))
-        gov = [k.node(e["object"]) for h in k.search(subject, limit) for e in k.edges(subject=h, predicate="governedBy")]
+        hits = ranked(root, subject, ("Constraint", "Regulation"), limit, k)
+        gov = [k.node(e["object"]) for h in ranked(root, subject, None, limit, k) for e in k.edges(subject=h["id"], predicate="governedBy")]
         seen, out = set(), []
         for n in hits + [g for g in gov if g]:
             if n["id"] not in seen:
@@ -110,7 +192,7 @@ def decisions_about(root, topic, limit=10):
     try:
         sup = {e["object"]: e["subject"] for e in k.edges(predicate="supersedes")}
         out = []
-        for n in _typed(k, k.search(topic, limit * 3), ("Decision",))[:limit]:
+        for n in ranked(root, topic, ("Decision",), limit, k):
             n["superseded_by"] = sup.get(n["id"])
             out.append(n)
         return out
@@ -140,24 +222,37 @@ def evidence_coverage(root):
 
 
 def pov_calls(root, on=None):
-    """Every point of view with its owner, rationale, revisit date and state: open, overdue, or backed (evidence
-    linked since; the ledger keeps the original). An overdue one is the owner's to back with evidence, or the lead's
-    to keep (move the revisit date) or drop (delete the row)."""
+    """Every point of view (on an insight row, or on a decision row in docs/decisions.md) with its owner, rationale,
+    revisit date and state: open, overdue, dropped, or backed (evidence linked since; the ledger keeps the original).
+    Read from the graph's PointOfView nodes. An overdue one is the owner's to back with evidence, or the lead's to keep
+    (move the revisit date) or drop (delete the marker)."""
     on = on or today()
-    ctx = policy.Context.from_files(root)
+    k = open_kg(root)
+    try:
+        povs = {n["props"].get("id"): n for n in k.nodes(type_="PointOfView")}
+        claims = {n["props"].get("id"): n for n in k.nodes(type_="Claim", source_file=INSIGHTS)}
+        claims.update({i: n for i, n in povs.items() if n["source_file"] == INSIGHTS})
+    finally:
+        k.close()
+    backed = {}
+    for l in read_ledger(root):
+        if l.get("type") == "pov" and l.get("event") == "backed":
+            backed[l.get("claim")] = l
     out = []
-    for cid, c in sorted(ctx.claims.items(), key=lambda kv: int(kv[0][2:]) if kv[0][2:].isdigit() else 0):
-        if c["type"] != "PointOfView":
-            continue
+    key = lambda kv: (kv[1]["source_file"] != INSIGHTS, int(kv[0][2:]) if kv[0][2:].isdigit() else 0, kv[0])
+    for cid, c in sorted(povs.items(), key=key):
         p = c["props"]
         who = common.person(root, p.get("owner", "")) or {}
         revisit = p.get("revisit_by") or ""
+        state = "dropped" if p.get("status", "").strip().lower() in ("rejected", "superseded") else "open"
+        if state == "open" and revisit and revisit < on:
+            state = "overdue"
         out.append({"id": cid, "insight": c["text"], "owner": p.get("owner"), "owner_login": who.get("login", ""),
-                    "rationale": p.get("rationale"), "revisit_by": revisit, "state": "overdue" if revisit and revisit < on else "open"})
-    for l in read_ledger(root):
-        cid = l.get("claim")
-        if l.get("type") == "pov" and l.get("event") == "backed" and (cid not in ctx.claims or ctx.claims[cid]["type"] != "PointOfView"):
-            out.append({"id": cid, "insight": (ctx.claims.get(cid) or {}).get("text", ""), "owner": l.get("owned_by_name", ""),
+                    "rationale": p.get("rationale"), "revisit_by": revisit, "state": state, "theme": p.get("theme", ""),
+                    "on": p.get("on") or "%s#%s" % (INSIGHTS, cid)})
+    for cid, l in backed.items():
+        if cid not in claims or claims[cid]["type"] != "PointOfView":
+            out.append({"id": cid, "insight": (claims.get(cid) or {}).get("text", ""), "owner": l.get("owned_by_name", ""),
                         "owner_login": (l.get("owned_by") or [""])[0], "rationale": l.get("rationale", ""), "revisit_by": "",
                         "state": "backed", "backed_by": l.get("evidence", [])})
     return out

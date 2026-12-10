@@ -1,0 +1,413 @@
+{
+  "@context": "context.jsonld",
+  "@id": "ho:discernment",
+  "version": "0.1.0",
+  "_doc": "Discernment layer (generic, no project values): the means-of-knowledge scheme for evidence, solution and path classes, and the creation criteria and lenses the evaluator judges with. Read by scripts/ontology/discernment.py; rules R-CORE-008 to R-CORE-011 in policies.jsonld; evaluator checks in evals/rubrics/discernment.md. Sources and what was left out: the skill's references/ontology.md, 'Discernment layer'. Weights are this harness's choice (how directly a means can be checked from the repo), not a ranking taken from the tradition.",
+  "classes": [
+    {
+      "@id": "Pramana",
+      "subClassOf": "skos:Concept",
+      "label": "Means of knowledge",
+      "definition": "How an Evidence row knows what it says. Every Evidence hasPramana exactly one; its weight orders evidence."
+    },
+    {
+      "@id": "SolutionType",
+      "subClassOf": "skos:Concept",
+      "label": "Solution type",
+      "definition": "Proven_Real: rests on at least one claim that is not rejected, is Medium or High, and cites resolvable evidence of weight >= proven_min_weight. Pseudo_Hype: everything else."
+    },
+    {
+      "@id": "PathAlignment",
+      "subClassOf": "skos:Concept",
+      "label": "Path alignment",
+      "definition": "Shreyas_Sustainable: removes the cause. Preyas_ShortTerm: pleases now or patches a symptom; allowed only when it names the durable fix (an ID or a dated follow-up)."
+    },
+    {
+      "@id": "Principle",
+      "subClassOf": "skos:Concept",
+      "label": "Discernment principle",
+      "definition": "A source idea kept only where it is operationalisedBy a rule, metric or critic check."
+    },
+    {
+      "@id": "CreationCriterion",
+      "subClassOf": "skos:Concept",
+      "label": "Creation criterion",
+      "definition": "A domain-agnostic quality any made thing is judged on; coveredBy existing rubric rows or slop rules."
+    },
+    {
+      "@id": "Lens",
+      "subClassOf": "skos:Concept",
+      "label": "Evaluation lens",
+      "definition": "Which criteria apply to a kind of work, and where each is already checked."
+    }
+  ],
+  "relations": [
+    {
+      "@id": "hasPramana",
+      "domain": "Evidence",
+      "range": "Pramana",
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "@id": "hasSolutionType",
+      "domain": [
+        "Artifact",
+        "Action",
+        "Decision"
+      ],
+      "range": "SolutionType"
+    },
+    {
+      "@id": "hasPathAlignment",
+      "domain": [
+        "Action",
+        "Decision",
+        "Artifact"
+      ],
+      "range": "PathAlignment"
+    },
+    {
+      "@id": "recommendedAsPrimary",
+      "domain": "Artifact",
+      "range": "Claim",
+      "constraint": "Blocking edge: an Artifact may not recommend a Claim that is missing or Rejected (block); a recommendation whose every cited Claim is Pseudo_Hype warns (R-CORE-009)."
+    },
+    {
+      "@id": "durableFix",
+      "domain": [
+        "Action",
+        "Decision"
+      ],
+      "range": [
+        "Action",
+        "Decision"
+      ],
+      "constraint": "A Preyas_ShortTerm item has at least 1 durableFix edge or a dated follow-up (R-CORE-010)."
+    },
+    {
+      "@id": "operationalisedBy",
+      "domain": "Principle",
+      "range": [
+        "Policy",
+        "Check",
+        "Metric"
+      ],
+      "minCount": 1
+    },
+    {
+      "@id": "coveredBy",
+      "domain": "CreationCriterion",
+      "range": [
+        "Check",
+        "Sensor"
+      ],
+      "minCount": 1
+    },
+    {
+      "@id": "appliesCriterion",
+      "domain": "Lens",
+      "range": "CreationCriterion",
+      "minCount": 1
+    }
+  ],
+  "pramanas": [
+    {
+      "@id": "pramana:pratyaksha",
+      "label": "Pratyaksha (perception)",
+      "means": "Observed or measured directly by the team: an audit capture, a usability session, analytics, a screenshot.",
+      "weight": 1.0,
+      "type_terms": [
+        "observation",
+        "observed",
+        "audit capture",
+        "screenshot",
+        "usability test",
+        "measurement",
+        "measured",
+        "analytics",
+        "mystery shop"
+      ],
+      "methods": [
+        "digital audit",
+        "mystery shopping",
+        "usability test",
+        "analytics"
+      ]
+    },
+    {
+      "@id": "pramana:shabda-primary",
+      "label": "Shabda, primary (testimony of the authority)",
+      "means": "The authority on this fact says so: a statute or regulator, the client's own spec, a person speaking about their own experience.",
+      "weight": 0.8,
+      "type_terms": [
+        "client document",
+        "client spec",
+        "statute",
+        "regulation",
+        "regulator",
+        "interview",
+        "survey response",
+        "primary source",
+        "workshop"
+      ],
+      "methods": [
+        "client document review",
+        "interview",
+        "survey",
+        "workshop"
+      ]
+    },
+    {
+      "@id": "pramana:anumana",
+      "label": "Anumana (inference)",
+      "means": "Concluded from cited premises by a stated reason; weak if a premise is uncited.",
+      "weight": 0.7,
+      "type_terms": [
+        "inference",
+        "inferred",
+        "derived",
+        "calculation",
+        "count"
+      ],
+      "methods": []
+    },
+    {
+      "@id": "pramana:upamana",
+      "label": "Upamana (comparison)",
+      "means": "Known by likeness to another product, market or case: a benchmark or an analogy.",
+      "weight": 0.5,
+      "type_terms": [
+        "comparison",
+        "benchmark",
+        "competitor",
+        "analogy",
+        "analogue"
+      ],
+      "methods": []
+    },
+    {
+      "@id": "pramana:shabda-secondary",
+      "label": "Shabda, secondary (reported testimony)",
+      "means": "Someone else reports it: an article, a third-party statistic, a vendor claim, a summary.",
+      "weight": 0.5,
+      "type_terms": [
+        "desk",
+        "desktop",
+        "article",
+        "report",
+        "secondary",
+        "published",
+        "vendor",
+        "press"
+      ],
+      "methods": [
+        "desktop research",
+        "desk research"
+      ]
+    },
+    {
+      "@id": "pramana:anupalabdhi",
+      "label": "Anupalabdhi (non-apprehension)",
+      "means": "Known by a looked-for thing not being found; valid only with the search scope stated.",
+      "weight": 0.4,
+      "type_terms": [
+        "absence",
+        "not found",
+        "non-apprehension"
+      ],
+      "methods": []
+    },
+    {
+      "@id": "pramana:arthapatti",
+      "label": "Arthapatti (presumption)",
+      "means": "Assumed because it would explain an observed fact; a hypothesis to test, not a finding.",
+      "weight": 0.3,
+      "type_terms": [
+        "presumption",
+        "presumed",
+        "hypothesis",
+        "assumption"
+      ],
+      "methods": []
+    },
+    {
+      "@id": "pramana:none",
+      "label": "Not evidence",
+      "means": "A plan, brief, template or to-do: it says what we will look at, not what we found.",
+      "weight": 0.0,
+      "type_terms": [
+        "research brief",
+        "brief",
+        "plan",
+        "template",
+        "to-do",
+        "todo"
+      ],
+      "methods": []
+    }
+  ],
+  "unknown_weight": 0.3,
+  "thresholds": {
+    "high_min_weight": 0.8,
+    "high_corroboration_n": 3,
+    "proven_min_weight": 0.5,
+    "stale_days": 90
+  },
+  "solution_types": [
+    "Proven_Real",
+    "Pseudo_Hype"
+  ],
+  "path_alignments": [
+    "Shreyas_Sustainable",
+    "Preyas_ShortTerm"
+  ],
+  "principles": [
+    {
+      "@id": "principle:shreyas-preyas",
+      "label": "Shreyas over preyas (the lasting good over the pleasing)",
+      "source": "Katha Upanishad 1.2.1-2",
+      "operationalisedBy": [
+        "R-CORE-010",
+        "SP1",
+        "SP3",
+        "metric:feedback-acceptance"
+      ]
+    },
+    {
+      "@id": "principle:viveka",
+      "label": "Viveka (telling the real from the apparent)",
+      "source": "Katha Upanishad 1.2.2 (vivinakti); Chandogya Upanishad 6.1.4",
+      "operationalisedBy": [
+        "R-CORE-009",
+        "NN2",
+        "metric:proven-recommendations"
+      ]
+    },
+    {
+      "@id": "principle:neti-neti",
+      "label": "Neti neti (strip what it is not)",
+      "source": "Brihadaranyaka Upanishad 2.3.6",
+      "operationalisedBy": [
+        "NN1",
+        "NN3"
+      ]
+    },
+    {
+      "@id": "principle:pramana",
+      "label": "Pramana (means of knowledge decide weight)",
+      "source": "Nyaya and Vedanta epistemology (see integration log)",
+      "operationalisedBy": [
+        "R-CORE-008",
+        "R-CORE-011",
+        "NN4",
+        "metric:high-claims-meeting-bar"
+      ]
+    },
+    {
+      "@id": "principle:rta",
+      "label": "Rta (the order of the whole holds)",
+      "source": "Taittiriya Upanishad 1.1; Rigvedic concept",
+      "operationalisedBy": [
+        "SP2",
+        "R-CORE-005"
+      ]
+    }
+  ],
+  "criteria": [
+    {
+      "@id": "criterion:usability",
+      "label": "Usability",
+      "question": "Can the intended person do the job without help or error?",
+      "coveredBy": [
+        "gate-rubric#Heuristics",
+        "gate-rubric#Accessibility",
+        "gate-rubric#States"
+      ]
+    },
+    {
+      "@id": "criterion:clarity",
+      "label": "Clarity",
+      "question": "Is every claim, label and message plain, specific and sourced?",
+      "coveredBy": [
+        "gate-rubric#Honest confidence",
+        "gate-rubric#Traceability",
+        "sensor#Insight evidence",
+        "discernment#NN2"
+      ]
+    },
+    {
+      "@id": "criterion:structural-integrity",
+      "label": "Structural integrity",
+      "question": "Does it reuse the system's parts and keep the decisions and journeys it touches intact?",
+      "coveredBy": [
+        "discernment#SP2",
+        "gate-rubric#Rails",
+        "gate-rubric#Component boundaries",
+        "gate-rubric#Committed decisions",
+        "sensor#Token compliance"
+      ]
+    },
+    {
+      "@id": "criterion:longevity",
+      "label": "Longevity",
+      "question": "Does it remove the cause, and will it still be right after the next change?",
+      "coveredBy": [
+        "discernment#SP1",
+        "discernment#SP4"
+      ]
+    },
+    {
+      "@id": "criterion:truth-to-medium",
+      "label": "Truth to medium",
+      "question": "Does it use what the medium is good at and show only what is real (no fake status, filler, decoration posing as content)?",
+      "coveredBy": [
+        "discernment#NN1",
+        "gate-rubric#Taste"
+      ]
+    }
+  ],
+  "lenses": [
+    {
+      "@id": "lens:product-ui",
+      "label": "Product and UI/UX (screens, apps, websites)",
+      "appliesCriterion": [
+        "criterion:usability",
+        "criterion:clarity",
+        "criterion:structural-integrity",
+        "criterion:longevity",
+        "criterion:truth-to-medium"
+      ],
+      "gate_sections": [
+        "Every deliverable",
+        "Design deliverables"
+      ]
+    },
+    {
+      "@id": "lens:visual-brand",
+      "label": "Visual and brand assets (logos, banners, graphics)",
+      "appliesCriterion": [
+        "criterion:clarity",
+        "criterion:longevity",
+        "criterion:truth-to-medium"
+      ],
+      "gate_sections": [
+        "Every deliverable",
+        "Design deliverables"
+      ]
+    },
+    {
+      "@id": "lens:strategy-writing",
+      "label": "Strategy, blueprints and writing",
+      "appliesCriterion": [
+        "criterion:clarity",
+        "criterion:structural-integrity",
+        "criterion:longevity"
+      ],
+      "gate_sections": [
+        "Every deliverable",
+        "Research deliverables"
+      ]
+    }
+  ]
+}

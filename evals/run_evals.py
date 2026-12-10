@@ -146,6 +146,8 @@ def ontology_suite(tag: str, cfg: dict, out: Path) -> None:
           "confidential_guard" in json.dumps(hooks["PreToolUse"][0]), settings[-300:])
     code, txt = run([sys.executable, "scripts/ontology/cli.py", "check"], cwd=out)
     check(f"{tag}: ontology check is clean on a fresh harness", code == 0 and "0 finding(s)" in txt, txt[-300:])
+    code, txt = run([sys.executable, "scripts/ontology/cli.py", "discernment", "--validate"], cwd=out)
+    check(f"{tag}: every discernment principle, criterion and lens points at a real rule or check", code == 0, txt[-300:])
     if "research" in (cfg.get("tracks") or []):
         ins = out / "records" / "insights.md"
         row = "| I-1 | People stop at the ID step. | 4 interviews | high | no |"

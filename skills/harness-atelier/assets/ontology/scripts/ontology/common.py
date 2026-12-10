@@ -22,7 +22,13 @@ FEEDBACK = "records/feedback.md"
 TASKS = "records/tasks.md"
 SCOPE = "context/scope.md"
 UX_CONTEXT = "context/ux-context.md"
+CHANGES = "records/changes.md"
+GATE_LOG = "records/gate-log.md"
+TIMELINE = "context/timeline.md"
 RECORD_FILES = [INSIGHTS, EVIDENCE, DECISIONS, FEEDBACK, TASKS, SCOPE, UX_CONTEXT]
+# Read into the graph too (not gated as records): change requests, gate findings, availability, the team, learnings
+GRAPH_FILES = [CHANGES, GATE_LOG, TIMELINE, "harness.config.json", "learnings/drafts.jsonl", "learnings/active.jsonl"]
+TAXONOMY = "ontologies/packs/%s/taxonomy.jsonld"
 PROTOTYPES = "work/prototypes/"
 CLASSIFICATIONS = "ontologies/packs/%s/classifications.jsonld"
 
@@ -42,7 +48,8 @@ def load_json(path, default=None):
 def config(root):
     """The per-repo switch. Missing file = disabled (hooks are no-ops)."""
     c = load_json(os.path.join(root, CONFIG), {}) or {}
-    return {"enabled": bool(c.get("enabled")), "pack": c.get("pack", "_template"), "rules": c.get("rules", {})}
+    return {"enabled": bool(c.get("enabled")), "pack": c.get("pack", "_template"), "rules": c.get("rules", {}),
+            "waived": c.get("waived") or [], "recommendation_columns": c.get("recommendation_columns") or ["Recommendation", "Recommendations"]}
 
 
 def harness_config(root):
@@ -72,6 +79,7 @@ def ontology(root, pack=None):
         "screens": cls.get("screens", {}),
         "shapes": j(od, "core", "shapes.jsonld").get("shapes", []) + j(pd, "shapes.jsonld").get("shapes", []),
         "policies": policies,
+        "abbreviations": tax.get("abbreviations", {}),
     }
 
 
@@ -239,3 +247,15 @@ def save_prompt(root, session_id, prompt, at, transcript=""):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as f:
         json.dump(d, f)
+
+
+def waived(root, v):
+    """True for a finding the owner waived in .harness/ontology.json: "waived": [{rule, subject, by, why}], where subject
+    is a record ID (I-12, D3) or a file path. A waiver needs a person and a reason; one without both is ignored."""
+    subj = str(v.get("subject", ""))
+    for w in config(root)["waived"]:
+        if not (isinstance(w, dict) and w.get("rule") == v.get("rule_id") and w.get("subject") and w.get("by") and w.get("why")):
+            continue
+        if re.search(r"(?<![\w-])%s(?![\w])" % re.escape(w["subject"]), subj):
+            return True
+    return False
