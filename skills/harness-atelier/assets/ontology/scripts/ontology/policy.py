@@ -36,8 +36,9 @@ class Context:
     @classmethod
     def from_kg(cls, kg):
         ev = {n["props"].get("id"): n["props"] for n in kg.nodes(type_="Evidence")}
-        cl = {n["props"].get("id"): n for n in kg.nodes(type_="Claim") + kg.nodes(type_="PointOfView")}
-        dec = {n["id"]: n for n in kg.nodes(type_="Decision")}
+        # graph v2 holds points of view on decisions and claims from other files too: keep the record ones
+        cl = {n["props"].get("id"): n for n in kg.nodes(type_="Claim", source_file=INSIGHTS) + kg.nodes(type_="PointOfView", source_file=INSIGHTS)}
+        dec = {n["id"]: n for n in kg.nodes(type_="Decision", source_file=DECISIONS)}
         return cls(ev, cl, dec, kg.edges(predicate="supersedes"))
 
 
@@ -171,7 +172,7 @@ REC_LINE_RE = re.compile(r"(?i)^\s*(?:[-*]\s+)?\**recommendations?\b[^:|]{0,30}:
 NOT_EMPTY = lambda c: c.strip() not in ("", "-", "\u2014", "n/a", "N/A", "None")
 
 
-def recommendations(text):
+def recommendations(text, cols=None):
     """(line_no, line) for every recommendation a deliverable makes: rows of a table with a Recommend… column
     (cell filled), bullets under a Recommendation(s) heading, and lines starting 'Recommendation:'."""
     out, header, rec_col, under = [], None, None, False
@@ -185,9 +186,11 @@ def recommendations(text):
                 continue
             if header is None:
                 header = cells
-                # conservative: a "Recommendation" column only. A "Recommended action" column holds internal to-dos;
-                # matching it raised dozens of false alarms in the pilot.
-                rec_col = next((k for k, c in enumerate(cells) if re.match(r"(?i)^\**recommendations?\**$", c)), None)
+                # conservative: only the named columns (.harness/ontology.json "recommendation_columns"; default
+                # Recommendation). A "Recommended action" column holds internal to-dos: matching it raised dozens of
+                # false alarms in the pilot. A to-be table can add its own, e.g. "To-be fix".
+                names = {c.strip().lower() for c in (cols or ["Recommendation", "Recommendations"])}
+                rec_col = next((k for k, c in enumerate(cells) if c.strip("* ").lower() in names), None)
                 continue
             if rec_col is not None and rec_col < len(cells) and NOT_EMPTY(cells[rec_col]):
                 out.append((i, line))
@@ -202,7 +205,7 @@ def r003(root, onto, rel, old_text, new_text, ctx):
     pol = onto["policies"]["R-CORE-003"]
     old = set(old_text.splitlines())
     out = []
-    for i, line in recommendations(new_text):
+    for i, line in recommendations(new_text, common.config(root)["recommendation_columns"]):
         if line in old:
             continue
         if not ingest.I_RE.search(line):
@@ -225,8 +228,11 @@ def check_write(root, onto, rel, old_text, new_text, ctx=None, session=None):
     """All violations a change from old_text to new_text in `rel` introduces (unchanged rows are never judged)."""
     if rel.startswith(common.PROTOTYPES) and rel.endswith((".html", ".js", ".htm")):
         return r004(root, onto, rel, old_text, new_text)
+    import discernment  # lazy: it imports this module
     if common.is_deliverable(rel):
-        return r003(root, onto, rel, old_text, new_text, ctx or Context.from_files(root))
+        ctx = ctx or Context.from_files(root)
+        return [v for v in r003(root, onto, rel, old_text, new_text, ctx) + discernment.check_deliverable(root, onto, rel, old_text, new_text, ctx)
+                if not common.waived(root, v)]
     if rel not in common.RECORD_FILES:
         return []
     ctx = ctx or Context.from_files(root, {rel: new_text})
@@ -250,7 +256,7 @@ def check_write(root, onto, rel, old_text, new_text, ctx=None, session=None):
             out += r002(onto, n) + r007(onto, n)
     for n in ch:
         out += r005(onto, n, edges, ctx)
-    return out
+    return [v for v in out + discernment.check_records(root, onto, rel, ch, ctx, sources) if not common.waived(root, v)]
 
 
 def split(root, onto, violations):

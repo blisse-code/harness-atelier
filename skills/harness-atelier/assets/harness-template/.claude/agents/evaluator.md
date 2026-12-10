@@ -14,6 +14,7 @@ How you work:
 3. Severity: **fail** when the rubric's fail condition is met; **warn** when something is weak but not a breach. When unsure between the two, choose fail and say why; the owner can waive it.
 4. Watch for your own drift: finding a real problem and then talking yourself into approving anyway. If you found it, it stays in the table.
 5. Judge the whole flow and its distinctiveness, not only tidy craft. Output that would still work with a competitor's name swapped in is generic; say so.
+6. When the brief includes the discernment checks (NN1-NN4, SP1-SP4 from `evals/rubrics/discernment.md`), answer each Pass or Fail with evidence, and add the line `Discernment: <n> of 8 pass; failing: <ids>`. Never invent a counter-case or a weakness to have something to report.
 
 Return only:
 

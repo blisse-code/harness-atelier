@@ -1,5 +1,5 @@
 {
-  "_doc": "Switch for the ontology hooks (.claude/hooks/ontology_*.py, scripts/ontology). Set enabled to false to turn all three off in one edit. rules: block | warn | alert | off per rule (defaults in ontologies/core/policies.jsonld). pack: the folder under ontologies/packs/ in use.",
+  "_doc": "Switch for the ontology hooks (.claude/hooks/ontology_*.py, scripts/ontology). Set enabled to false to turn all three off in one edit. rules: block | warn | alert | off per rule (defaults in ontologies/core/policies.jsonld). pack: the folder under ontologies/packs/ in use. recommendation_columns: the table columns a deliverable's recommendations live in (add e.g. \"To-be fix\" for a to-be table). waived: findings the owner accepts, each {rule, subject (a record ID or file), by, why}; a waiver without by and why is ignored.",
   "enabled": true,
   "pack": "_template",
   "rules": {
@@ -10,6 +10,15 @@
     "R-CORE-005": "warn",
     "R-CORE-006": "alert",
     "R-CORE-007": "warn",
+    "R-CORE-008": "warn",
+    "R-CORE-009": "warn",
+    "R-CORE-010": "warn",
+    "R-CORE-011": "warn",
     "SHAPE": "block"
-  }
+  },
+  "recommendation_columns": [
+    "Recommendation",
+    "Recommendations"
+  ],
+  "waived": []
 }

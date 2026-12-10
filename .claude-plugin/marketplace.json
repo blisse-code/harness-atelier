@@ -6,12 +6,12 @@
   },
   "metadata": {
     "description": "A Claude skill that builds a working AI harness for designers and design teams.",
-    "version": "0.4.0"
+    "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "harness-atelier",
-      "description": "Interview a designer or team about how they really work, map the harness, then generate and verify rails, memory, workflow skills, checks and a learning loop.",
+      "description": "Interview a designer or team about how they really work, map the harness, then generate and verify rails, memory, workflow skills, checks, a learning loop, loops that run when due and an optional ontology.",
       "source": "./",
       "strict": false,
       "skills": [

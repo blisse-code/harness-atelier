@@ -32,7 +32,7 @@ The path to Tier B stays clean: every term maps to a standard IRI through `@cont
 ## Layout in a generated harness
 
 ```
-ontologies/core/            classes and relations, shapes, policies (R-CORE-001..007) with default modes
+ontologies/core/            classes and relations, shapes, policies (R-CORE-001..011) with default modes, discernment.jsonld (means of knowledge, criteria, lenses)
 ontologies/packs/_template/ starter pack: sensitivity levels, generic personal-data fields, restrictions and their rules
 scripts/ontology/           kg (SQLite store), ingest (records -> graph), shapes, policy, fields, gate, context,
                             reasoning, learnings, packs, audit, sdk, cli
@@ -68,6 +68,10 @@ The `test ! -f … ||` guard keeps sessions working if someone deletes the scrip
 | R-CORE-005 | warn | A change doesn't contradict an active claim or cite a superseded decision | Same as 002 |
 | R-CORE-006 | alert | A point of view is owned by a person on the team, with a rationale and a revisit date | Intuition is allowed, owned and visible (below) |
 | R-CORE-007 | warn | A new decision says why (Basis) | Same as 002 |
+| R-CORE-008 | warn | A high-confidence claim rests on observation or the authority's own word (weight 0.8 or more), or on n of 3 or more weaker sources; a brief or plan is never evidence | Measured on a live project: 3 hits, 2 of them a mislabelled source type that one record fix cleared |
+| R-CORE-009 | warn; block when every cited claim is missing or rejected | A recommendation cites at least one Proven_Real claim (exists, not rejected, medium or high, evidence weight 0.5 or more) | The block case can never be legitimate; the rest is judgement |
+| R-CORE-010 | warn | A task, decision or recommendation that calls itself a workaround, quick fix or "for now" names its durable fix (an ID or a dated follow-up) | 0 false alarms over the live project's interim markers |
+| R-CORE-011 | warn | A claim that something is absent says what was searched (n=… or the set looked at) | 0 false alarms over 11 absence claims |
 | SHAPE | block | Rows match the shapes (ID patterns, allowed words, dates) | A malformed row blinds every reader |
 
 Every block is one JSON payload: `violation_type, rule_id, subject (file#row), expected_shape_or_policy, found, remediation_hint`. The pre gate blocks with exit 2 and the payload on stderr; the post gate returns `{"decision": "block", "reason": …}` so Claude fixes it next turn. Warnings come back as `additionalContext` and the write goes ahead. Both gates fail **open** on their own crash (logged to `.harness/.cache/ontology-errors.log`; a bug must never stop a session) and fail **closed** on a rule break. `"enabled": false` in `.harness/ontology.json` turns everything off in one edit; each rule can be set to `block`, `warn`, `alert` or `off`.
@@ -93,6 +97,51 @@ Problem → resolvedBy → Resolution → yields → Learning. A draft appears w
 1. Set `"ontology": true` in `harness.config.json` and copy `assets/ontology/` into the harness by hand (the scaffold never overwrites, so it won't add hooks to an existing `settings.json`); add the three hook entries above.
 2. `python3 scripts/ontology/cli.py migrate-evidence` proposes `E-` rows from the file paths already in insights' Evidence cells and lists the citations that don't resolve; a person fixes those, then `--apply`.
 3. `python3 scripts/ontology/cli.py check` runs every rule over every record, deliverable and prototype file. Count the false alarms per rule before you leave anything on `block`.
+
+## Graph v2: one graph, tagged by concept
+
+The first version read only the records. On a live project that left the context hook guessing: it matched shared words and injected old decisions about the harness itself into prompts that had nothing to do with them. Version 2 puts everything into one graph and ranks by meaning first.
+
+- **What's in it:** the records, plus change requests, gate runs (as findings that check a deliverable), team availability (an `Absence` per row and `unavailableOn` edges per person and day, which the working-day maths reads), the team (`Stakeholder` nodes), learnings (`Problem → Resolution → Learning`, explained by a `Rationale`), every ledger entry (a `GateEvent` about its subject) and the pack taxonomy (`Concept` nodes). A record ID cited in any cell becomes an edge; a task's Source `addresses` the feedback it answers; a point of view can sit on a decision row and `concerns` it.
+- **Concept tagging** (`scripts/ontology/concepts.py`): every node gets `about` edges to the pack concepts its text names, from each concept's label, altLabels and hiddenLabels, with light normalisation (case, plurals, hyphens, the pack's `abbreviations`); two-letter acronyms match only in capitals, and a field's hiddenLabels (code keys) never tag prose. Broader concepts come along. `cli.py concepts <text>`, `cli.py about <concept>`.
+- **The relevance rule** (`context.py`): inject only when the prompt names a specific concept (one that tags under about 20% of nodes) or at least two distinctive words (rare in the graph, weighted by inverse document frequency; a teammate's name counts), and the best hit clears a score threshold. Harness words ("decision", "hook", "dashboard", "session") weigh little and never count as distinctive. Closed and superseded items weigh less; a learning counts only once active. Harness notifications, task results and reports relayed from other sessions get nothing. A small new graph gets a looser bar (up to 25% of nodes) that tightens to 8% from about 100 nodes. `cli.py context "<prompt>"` shows the analysis.
+- **Measured:** on the pilot's labelled set of 18 prompts, precision went from 0.40 to 1.00 and recall from 0.67 to 1.00. The template ships its own labelled set (`evals/tests/test_ontology_graph_v2.py`, 14 prompts: harness talk and chat that must get nothing, and phrasings that must reach the right record); keep adding the misfires people notice.
+- **Incremental:** a file is re-read only when its mtime changes; a changed taxonomy re-tags everything; a store from an older schema is dropped and rebuilt (`kg.VERSION`).
+
+## Discernment layer
+
+Rules R-CORE-001 to 007 check that claims have evidence. They can't tell strong evidence from weak, a real fix from a patch, or a recommendation that rests on a hunch. The discernment layer adds that, using ideas from Indian philosophy where they turn into a check, and leaving out the rest. Every construct had to pass one gate: **include** only a deterministic rule, a graph constraint, a measurable metric, or an evaluator question with a Pass/Fail answer; **exclude** what is poetic or metaphysical with no operational use, what an existing rule already covers (named), or what adds tokens without improving a decision. `cli.py discernment --validate` enforces the gate: a principle with no rule, check or metric behind it fails validation.
+
+**Sources, checked against the texts rather than recalled:** Katha Upanishad 1.2.1–2 (*shreyas*, the lasting good, against *preyas*, the pleasing; the wise one "separates them", *vivinakti*, the root of *viveka*); Chandogya Upanishad 6.1.4 (a thing renamed is still the same clay); Brihadaranyaka Upanishad 2.3.6 (*neti neti*, "not this, not this"; reading it as strip-and-test is this harness's analogy, closer to Popper than to the text); the *pramana* schools as summarised by Eli Franco, "Knowledge in Indian Philosophy" (*Encyclopedia of Philosophy*, 2005): perception, inference, testimony, comparison, presumption, non-apprehension, with each school accepting a different set. The weights are this harness's choice, ordered by how directly a means can be checked from the repo; no school ranks them by number.
+
+| # | Idea | Construct | Decision | Why |
+|---|---|---|---|---|
+| 1 | Shreyas and preyas | A short-term item (workaround, quick fix, "for now") must name its durable fix: an ID or a dated follow-up (R-CORE-010) | Include | Deterministic, and no false alarms on the pilot's interim markers |
+| 2 | Shreyas and preyas | Evaluator checks SP1 (cause, not symptom), SP3 (no silent compliance with an ask that contradicts the evidence), SP4 (no novelty over a proven pattern without evidence) | Include | Pass/Fail questions with evidence |
+| 3 | Shreyas and preyas | Metric: share of decided feedback that was accepted | Include | Makes a near-100% acceptance visible as a signal to look at, not a verdict |
+| 4 | Shreyas and preyas | A 1–5 "lasting good" score on every output | Exclude | An unanchored score adds tokens and drift; SP1–SP4 ask concrete questions instead |
+| 5 | Viveka (real and apparent) | Solution types Proven_Real and Pseudo_Hype; a recommendation citing only missing or rejected claims blocks, one citing only points of view, low or weakly evidenced claims warns (R-CORE-009) | Include | Deterministic; the block case can never be legitimate |
+| 6 | Viveka | Metric: recommendations resting on a Proven_Real claim, out of all that cite claims | Include | Measurable |
+| 7 | "Lead me from the unreal to the real" | A banner or prompt line | Exclude | A prayer in its own text; no check follows from it |
+| 8 | Neti neti | NN1 strip test (each element carries something needed), NN3 counter-case for the main recommendation | Include | Evaluator questions with evidence |
+| 9 | Neti neti | NN2 claim test | Include as a pointer | R-CORE-001 and 003 cover most of it; the row gathers them so the evaluator asks once |
+| 10 | Neti neti | Auto-deleting "decorative" content | Exclude | The gate checks; it doesn't edit |
+| 11 | Pramana | Every evidence row has one means of knowledge and a weight, read from its Type (`Observation:`, `Primary source:`, `Inference:`, `Comparison:`, `Secondary source:`, `Absence:`, `Presumption:`; a brief or plan is not evidence), or an explicit `pramana:<id>` tag | Include | A concrete node attribute that orders evidence |
+| 12 | Pramana | A high-confidence claim needs weight 0.8 or more, or n of 3 or more weaker sources; a brief is never evidence (R-CORE-008) | Include | Deterministic; on the pilot one record fix (a client document mislabelled as desk research) cleared 2 of 3 hits and the third was a true positive |
+| 13 | Non-apprehension | An absence claim states its search scope (R-CORE-011) | Include | Deterministic, no false alarms over 11 absence claims |
+| 14 | Presumption | Weight 0.3: a hypothesis to test, never a finding | Include | Keeps "this would explain it" out of confident claims |
+| 15 | Testimony as infallible scripture | Treat some sources as self-valid | Exclude | Metaphysical; every source here is fallible. Only the primary/secondary split of testimony is kept |
+| 16 | The schools | A switch to count means "as" one school | Exclude | No decision gets better |
+| 17 | Rta (the order of the whole) | SP2: the whole stays intact (tokens, components, agreed decisions, other journeys) | Include as a pointer | Overlaps the gate's Rails and Committed decisions rows and R-CORE-005, which it cites |
+| 18 | Loka-sangraha (Bhagavad Gita 3.20, not an Upanishad) | A separate "other teams' welfare" rule | Exclude | Scope's out-of-scope owners and handoffs, and SP2, already cover it |
+| 19 | Rta | A "cosmic order" node | Exclude | No check would read it |
+| 20 | Creation criteria | Usability, clarity, structural integrity, longevity, truth to medium, each `coveredBy` existing gate-rubric rows, sensors or NN/SP checks; three lenses (`product-ui`, `visual-brand`, `strategy-writing`) | Include | A graph constraint `--validate` checks: every link must point at a check that exists |
+| 21 | Principles | Each principle `operationalisedBy` at least one rule, check or metric | Include | Enforces this table's gate |
+| 22 | Staleness | Metric: evidence older than 90 days | Include as a metric; a rule was excluded | A rule would warn on every older audit with nothing to do until a re-capture is planned |
+
+**All new rules start on warn.** Only R-CORE-009's all-missing-or-rejected case blocks. Measure false alarms on real records with `cli.py check` before raising any of them.
+
+**Also from the pilot:** recommendations lived in a to-be table the detector couldn't see, so `recommendation_columns` is configurable; the owner accepted one true positive at the end of a project, so findings can be waived with a person and a reason (`waived` in `.harness/ontology.json`), never silently.
 
 ## Pitfalls found in the pilot
 

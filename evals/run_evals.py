@@ -146,6 +146,8 @@ def ontology_suite(tag: str, cfg: dict, out: Path) -> None:
           "confidential_guard" in json.dumps(hooks["PreToolUse"][0]), settings[-300:])
     code, txt = run([sys.executable, "scripts/ontology/cli.py", "check"], cwd=out)
     check(f"{tag}: ontology check is clean on a fresh harness", code == 0 and "0 finding(s)" in txt, txt[-300:])
+    code, txt = run([sys.executable, "scripts/ontology/cli.py", "discernment", "--validate"], cwd=out)
+    check(f"{tag}: every discernment principle, criterion and lens points at a real rule or check", code == 0, txt[-300:])
     if "research" in (cfg.get("tracks") or []):
         ins = out / "records" / "insights.md"
         row = "| I-1 | People stop at the ID step. | 4 interviews | high | no |"
@@ -183,6 +185,17 @@ def repo_hygiene(tmp: Path) -> None:
         check(f"{f.name}: honours reduced motion", "prefers-reduced-motion: reduce" in t)
         check(f"{f.name}: has title and description", "<title" in t and "<desc" in t)
         check(f"{f.name}: no SMIL (CSS-only motion)", "<animate" not in t)
+
+    # The hero ring can never fall behind the parts: every part in SKILL.md's table is a label and is named in the alt text.
+    parts = re.findall(r"^\| \*\*([^*]+)\*\*", (SKILL / "SKILL.md").read_text().split("## What gets built", 1)[1].split("\n## ", 1)[0], re.M)
+    hero = (vis / "hero.svg").read_text()
+    labels = re.findall(r'class="label">([^<]+)<', hero)
+    alt = re.search(r'src="docs/visuals/hero.svg" alt="([^"]+)"', (REPO / "README.md").read_text())
+    alt = alt.group(1) if alt else ""
+    desc = re.search(r"<desc[^>]*>([^<]+)<", hero).group(1)
+    missing = [p for p in parts if p not in labels or not re.search(r"\b%s\b" % p, alt) or not re.search(r"\b%s\b" % p, desc)]
+    check("hero.svg labels and alt text name every part in SKILL.md", len(parts) >= 7 and labels == parts and not missing,
+          "parts=%s labels=%s missing=%s" % (parts, labels, missing))
 
     plugin = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     paths = [s for p in plugin["plugins"] for s in p.get("skills", [])]

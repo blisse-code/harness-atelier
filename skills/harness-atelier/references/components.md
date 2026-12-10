@@ -16,7 +16,7 @@
 <harness>/
 ├── CLAUDE.md                 map: pipeline, rails, memory, moves, checks, chain, hard lines (≤ ~120 lines)
 ├── AGENTS.md                 pointer for other agents
-├── README.md                 the five parts, for people
+├── README.md                 the parts, for people
 ├── harness.config.json       interview answers (no confidential terms)
 ├── docs/                     process.md · decisions.md · evolution.md · gate-rubric.md · onboarding.md
 ├── context/                  brief.md · scope.md · timeline.md · ux-context.md

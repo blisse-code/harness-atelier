@@ -39,7 +39,7 @@ FILES = {
     "| I-2 | Most people expect the price before giving personal details. | E-1, E-2 | medium | yes |\n"
     "| I-3 | Phone users skim the summary screen. | work/research/audit.md#summary | low | no |\n",
     "records/evidence.md": "# Evidence\n\n| ID | Evidence | Source | Type | Captured | Notes |\n|---|---|---|---|---|---|\n"
-    "| E-1 | Audit: drop-off at the ID step | work/research/audit.md | Research file | 2027-01-05 | |\n"
+    "| E-1 | Audit: drop-off at the ID step | work/research/audit.md | Observation: audit capture | 2027-01-05 | |\n"
     "| E-2 | Interview notes, participant 3 | work/research/interviews/p3.md | Research file | 2027-01-06 | |\n",
     "docs/decisions.md": "# Decisions\n\n| ID | Date | Decision | Decided by | Basis | Status |\n|---|---|---|---|---|---|\n"
     "| D1 | 2027-01-04 | Drafts stay local | Priya Shah | Team habit | Superseded by D2 |\n"

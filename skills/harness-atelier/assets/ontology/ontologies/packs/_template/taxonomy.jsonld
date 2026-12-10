@@ -181,5 +181,11 @@
     "reg:data-protection"
    ]
   }
- ]
+ ],
+ "abbreviations": {
+  "info": "information",
+  "max": "maximum",
+  "min": "minimum",
+  "approx": "approximately"
+ }
 }

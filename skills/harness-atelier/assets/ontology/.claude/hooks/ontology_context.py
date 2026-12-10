@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """UserPromptSubmit: adds the project records that match the prompt (FTS + graph walk, scripts/ontology/context.py)
 as additionalContext, labelled as data. Also remembers the prompt and transcript path so the gates can tell who
-named whom (points of view) and read Claude's stated reasons. Off with .harness/ontology.json; fails open."""
+named whom (points of view) and read Claude's stated reasons. Harness notifications and relayed helper reports arrive
+as prompts but aren't a person asking: they get nothing. Off with .harness/ontology.json; fails open."""
 import json
 import os
 import sys
@@ -19,7 +20,7 @@ try:
         import gate
         prompt = data.get("prompt") or ""
         common.save_prompt(root, data.get("session_id", ""), prompt, gate.now(), data.get("transcript_path", ""))
-        out = context.build(root, prompt)
+        out = "" if context.automated(prompt) else context.build(root, prompt)
         if out:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": out}}))
 except Exception:
