@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/visuals/hero.svg" alt="Harness Atelier: a ring of seven parts (Rails, Memory, Moves, Checks, Loop, Loops and Ontology) with a marker travelling around it." width="100%">
+  <img src="docs/visuals/hero.svg" alt="Harness Atelier: a ring of seven parts with a marker travelling around it. Rails, Memory, Moves, Checks and Learning are the Core, on a solid arc; Automation and Ontology are add-ons, on a dashed arc." width="100%">
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 
 > **Now part of [Kosha](https://github.com/blisse-code/kosha)**, a collection of agent skills for running real design projects with AI. This repo stays the home of `harness-atelier`, and Kosha ships a pinned copy of it. Install just this skill with `npx kosha-skills add harness-atelier`, or the whole collection with `npx kosha-skills add --all`.
 
-**Harness Atelier is a Claude skill that builds the harness around the AI for a designer or design team.** It interviews you about one real project, shows you a one-page map of the harness for sign-off, then generates and tests a working system: a short instruction map, workflow skills, an independent reviewer agent, hooks, structured records, deterministic checks, a confidentiality guard and a status dashboard. It works for agencies and studios, solo freelancers and in-house product teams.
+**Harness Atelier is a Claude skill that builds the harness around the AI for a designer or design team.** It interviews you about one real project, shows you a one-page map of the harness for sign-off, then generates and tests a working system: a short instruction map, workflow skills, an independent reviewer agent, hooks, structured records, deterministic checks, a confidentiality guard and a status dashboard. Every project starts with the Core parts; the add-ons join when the work calls for them. It works for agencies and studios, solo freelancers and in-house product teams.
 
 If any of these sound familiar, this is for you:
 
@@ -56,13 +56,13 @@ The skill takes several turns. It asks one question at a time and recommends an 
 ## How it works
 
 <p align="center">
-  <img src="docs/visuals/workflow.svg" alt="Seven phases: Look, Interview, Map, Generate, Tailor, Verify, Hand over. Map is the cheapest moment to correct the structure. Boxes light with five phases: Interview asks if the work is regulated and whether to switch on Loops and Ontology; Map and Generate cover the seven parts; Tailor sets the ontology pack; Verify runs the ontology checks and discernment metrics." width="100%">
+  <img src="docs/visuals/workflow.svg" alt="Seven phases: Look, Interview, Map, Generate, Tailor, Verify, Hand over. Map is the cheapest moment to correct the structure. Boxes light with five phases: Interview picks the starting tier (regulated work? a team of 3 or more?); Map and Generate show and build the Core parts plus any add-on; Tailor sets the ontology pack; Verify runs the ontology checks and discernment metrics." width="100%">
 </p>
 
 | Phase | What happens | Why |
 |---|---|---|
 | **0 · Look** | Takes stock of what you already have: instruction files, skills, your design system, any reference repos (read-only). | Merging with what exists beats building something parallel to it. |
-| **1 · Interview** | Walks through one real project start to finish, then one that went badly. Asks whether the work is regulated or traceability-heavy, and whether to switch on Loops and Ontology. | People describe their ideal process in the abstract. The harness has to fit the real one. |
+| **1 · Interview** | Walks through one real project start to finish, then one that went badly. Picks the starting tier: Core, plus Automation for a team of 3 or more or a long project, and Ontology for regulated or evidence-heavy work. | People describe their ideal process in the abstract. The harness has to fit the real one. |
 | **2 · Map** | One page showing each stage with its owner, its output, what steers it and what checks it, plus the fix for every past failure. | Structure before files. This is the cheapest point to correct it. |
 | **3 · Generate** | `scaffold.py` writes the full system. It never overwrites a file and refuses to write into protected folders. | Your existing work stays safe. |
 | **4 · Tailor** | Fills in your stage methods, logs each rule with who decided it, and turns each known failure into a real check. With Ontology on, sets the project pack: its taxonomy and sensitive fields. | "Be more careful" is not a fix. |
@@ -71,15 +71,15 @@ The skill takes several turns. It asks one question at a time and recommends an 
 
 ## What it builds
 
-| Part | Job | In the generated harness |
-|---|---|---|
-| **Rails** | What output must stay inside | `system/` (tokens, components with "must never become" rules, patterns), `context/ux-context.md`, a write-time confidentiality guard |
-| **Memory** | Where the truth lives between sessions and people | `CLAUDE.md` (a short map, not a manual), `context/`, `docs/decisions.md`, `records/handovers.md` |
-| **Moves** | The workflow | Your stages, 8 workflow skills (`intake`, `gate`, `feedback-to-changes`, `system-update`, `synthesise`, `next-steps`, `handoff`, `handover`), an `evaluator` agent, plus a `reconciler` agent for teams who work in parallel |
-| **Checks** | Catch problems before a person reviews | `scripts/harness_check.py` (deterministic sensors), then the `gate` skill run by a separate evaluator |
-| **Loop** | Turn every miss into a permanent fix | `docs/evolution.md` (failure register, weekly and monthly rituals), the decisions log, a past-work index |
-| **Loops** | Run the work and improve the harness without a session open | an orchestration loop and a meta-harness, both run only when due (reference scripts in `assets/loops/`, adapted to the project) |
-| **Ontology** (optional) | Make every claim, decision and sensitive field traceable | a small typed graph built from the records, write-time gates, a context hook, points of view, a ledger and learnings (`scripts/ontology/`, three hooks; switched on with `"ontology": true`) |
+| Part | Tier | Job | In the generated harness |
+|---|---|---|---|
+| **Rails** | Core | What output must stay inside | `system/` (tokens, components with "must never become" rules, patterns), `context/ux-context.md`, a write-time confidentiality guard |
+| **Memory** | Core | Where the truth lives between sessions and people | `CLAUDE.md` (a short map, not a manual), `context/`, `docs/decisions.md`, `records/handovers.md` |
+| **Moves** | Core | The workflow | Your stages, 8 workflow skills (`intake`, `gate`, `feedback-to-changes`, `system-update`, `synthesise`, `next-steps`, `handoff`, `handover`), an `evaluator` agent, plus a `reconciler` agent for teams who work in parallel |
+| **Checks** | Core | Catch problems before a person reviews | `scripts/harness_check.py` (deterministic sensors), then the `gate` skill run by a separate evaluator |
+| **Learning** | Core | Turn every miss into a permanent fix | `docs/evolution.md` (failure register, weekly and monthly rituals), the decisions log, a past-work index |
+| **Automation** | Add-on | Run the work and improve the harness without a session open | an orchestration loop and a meta-harness, both run only when due (reference scripts in `scripts/automation/`, adapted to the project); for a team of 3 or more or a long project |
+| **Ontology** | Add-on | Semantic layer, knowledge graph, GraphRAG: make every claim, decision and sensitive field traceable | a shared vocabulary that tags the records, a knowledge graph built from them with provenance on every link, and GraphRAG that brings the related evidence and decisions into each prompt; write-time gates, points of view, a ledger and learnings (`scripts/ontology/`, three hooks); for regulated or evidence-heavy work |
 
 <details>
 <summary>Generated folder tree</summary>
@@ -93,11 +93,27 @@ The skill takes several turns. It asks one question at a time and recommends an 
 ├── records/     tasks · feedback · changes · approvals · ships · gate-log · insights · past-work · handovers
 ├── work/        research/ · design/ · prototypes/
 ├── dashboard/   index.html (opens from disk, no server)
-├── scripts/     records · harness_check · build_dashboard · install_git_hooks
+├── scripts/     records · harness_check · build_dashboard · install_git_hooks · add_part
 ├── .harness/    schema.json · confidential.txt · confidential.local.txt (gitignored)
 └── .claude/     settings.json (hooks) · hooks/ · skills/ · agents/
 ```
 </details>
+
+### Start at Core, grow when it's due
+
+<p align="center">
+  <img src="docs/visuals/growth.svg" alt="Growth path: a Core box (Rails, Memory, Moves, Checks, Learning) leads to two lanes. A team of 3 or more, 8 or more weeks or 20 open tasks is a signal for add_part.py automation, which adds the Automation part; a regulated brief or 20 or more insights is a signal for add_part.py ontology, which adds the Ontology part. Adding a part never touches the records." width="100%">
+</p>
+
+Nothing a harness can have is forced on every project. The interview picks the starting tier, and the harness's own check (`scripts/harness_check.py`) reports a growth signal when the project outgrows it: the team reaches 3 people, the project runs past 8 weeks or 20 open tasks, the brief or scope mentions regulated work, or the insights pass 20 claims. Then one command adds the part:
+
+```bash
+python3 scripts/add_part.py automation   # or: ontology
+```
+
+It copies the part's files without overwriting any, wires its hooks after the existing ones, switches it on in `harness.config.json` and adds its line to `CLAUDE.md`. Existing records are never edited. Run the harness's tests and `verify_harness.py` afterwards; the verifier reports the tier (for example "Core + Ontology").
+
+*Renamed in 2.0:* the Learning part was called Loop, and the Automation part Loops. File names didn't change.
 
 ### Checks: cheapest gate first
 
@@ -131,11 +147,11 @@ The gate checks the work; every generated harness also ships **evals that check 
 - **Gate and flows:** the gate catches planted problems and invents none on a clean copy; flow diagrams have no unlinked boxes or dead ends.
 - **Ontology (when on):** adversarial writes, such as an unevidenced claim or an unclassified sensitive field, must be blocked.
 
-The meta-harness (Loops) scores every harness change it proposes on these evals and keeps it only if they score better with no regression.
+The meta-harness (Automation) scores every harness change it proposes on these evals and keeps it only if they score better with no regression.
 
 The `evals` skill keeps the cases fitted to the project: every logged miss and every rule the owner adds gets a case, and the owner approves each one. Nothing fixes itself: a failure becomes a task with an owner and closes only when the check passes again. The generated dashboard shows the pipeline and this check loop as an animated "How this harness works" section with live numbers.
 
-### The learning loop
+### Learning: every miss becomes a fix
 
 <p align="center">
   <img src="docs/visuals/loop.svg" alt="A miss becomes a fix, not a reminder: repeated comments become rules, repeated one-off UI becomes components, greppable problems become sensors, and a rule that stops holding becomes an eval case. With Ontology on, a problem a person resolves becomes a draft learning with its reasoning; once a person confirms it, it prevents and foresees repeats and auto-resolves them only when marked safe, and generic learnings travel to new harnesses. A point of view is allowed when a person owns it, with an alert." width="100%">
@@ -143,21 +159,21 @@ The `evals` skill keeps the cases fitted to the project: every logged miss and e
 
 Every miss becomes a fix in a file, not a reminder. With the Ontology part on, the loop also learns from what people resolve: a resolved problem becomes a draft learning with its reasoning, and only after a person confirms it does it prevent, foresee or (when marked safe) auto-resolve the next one. Generic learnings travel from a master to every new harness. A hunch is allowed too, as a point of view a named person owns; it passes with an alert and a revisit date.
 
-### Loops: work runs when it's due
+### Automation: work runs when it's due
 
 <p align="center">
-  <img src="docs/visuals/loops.svg" alt="Two lanes in one rhythm. Orchestration loop: task queue, route (a person's work becomes a request, the rest goes to a fresh worker), script checks, a separate judge, and a pull request a person merges; a failed check retries with only the failure evidence. Meta-harness: score main, a proposer makes one change, keep it only if the evals improve with no regression, and a pull request a person merges. Both run only when due: on request, two working days before a review, or weekly." width="100%">
+  <img src="docs/visuals/loops.svg" alt="The Automation add-on: two lanes in one rhythm. Orchestration loop: task queue, route (a person's work becomes a request, the rest goes to a fresh worker), script checks, a separate judge, and a pull request a person merges; a failed check retries with only the failure evidence. Meta-harness: score main, a proposer makes one change, keep it only if the evals improve with no regression, and a pull request a person merges. Both run only when due: on request, two working days before a review, or weekly." width="100%">
 </p>
 
-The **orchestration loop** works through the open tasks: a person's work becomes a request to them, the rest goes to a fresh worker, a script and a separate judge check the result, and a failure is retried with only its evidence. The **meta-harness** improves the harness itself: one change per run, kept only if the behaviour evals pass more often with nothing getting worse; the eval set is off limits to it. Neither merges its own work. Both run only when due, because every run costs real usage. Details: [`references/loops.md`](skills/harness-atelier/references/loops.md).
+The **orchestration loop** works through the open tasks: a person's work becomes a request to them, the rest goes to a fresh worker, a script and a separate judge check the result, and a failure is retried with only its evidence. The **meta-harness** improves the harness itself: one change per run, kept only if the behaviour evals pass more often with nothing getting worse; the eval set is off limits to it. Neither merges its own work. Both run only when due, because every run costs real usage. It's an add-on: suggested for a team of 3 or more or a long project. Details: [`references/automation.md`](skills/harness-atelier/references/automation.md).
 
-### Ontology: every write is checked, then remembered
+### Ontology: semantic layer, knowledge graph, GraphRAG
 
 <p align="center">
-  <img src="docs/visuals/ontology.svg" alt="A write passes a pre-gate (shape and policy) that blocks a high-confidence claim with no evidence and a sensitive field with no classification, each with a fix hint; a clean write passes the post-gate, which records provenance in the graph and the ledger. In the graph a Claim is supportedBy Evidence tagged with its means of knowledge, a Decision is explainedBy a Rationale, and a point of view is owned by a named person. A resolved problem becomes a learning a person confirms, which then prevents, foresees and auto-resolves repeats." width="100%">
+  <img src="docs/visuals/ontology.svg" alt="A write passes a pre-gate (shape and policy) that blocks a high-confidence claim with no evidence and a sensitive field with no classification, each with a fix hint; a clean write passes the post-gate, which records provenance in the knowledge graph and the ledger. In the graph a Claim is supportedBy Evidence tagged with its means of knowledge, a Decision is explainedBy a Rationale, and a point of view is owned by a named person. Below, three layers on one set of definitions and rules: a semantic layer (shared vocabulary, concept tagging), a knowledge graph (records as nodes, a source on every link) and GraphRAG (text and concept hits expanded through the graph into the prompt context)." width="100%">
 </p>
 
-An optional part for regulated or traceability-heavy work. It reads the records into a small typed graph, checks every write before it lands (an unevidenced claim, an unclassified sensitive field, a recommendation resting only on unproven claims), records where each fact came from, and brings the matching evidence and decisions into each prompt, labelled as data. Evidence carries its means of knowledge (observed, the authority's own word, inference, comparison, reported), so a high-confidence claim has to rest on the strong kinds. Details: [`references/ontology.md`](skills/harness-atelier/references/ontology.md).
+An add-on for regulated or evidence-heavy work, in three layers on one set of definitions and rules: a **semantic layer** (a shared vocabulary that tags every record with the concepts it names), a **knowledge graph** (the records as nodes, with provenance on every link) and **GraphRAG** (text and concept hits expanded through the graph into the prompt context). It reads the records into the graph, checks every write before it lands (an unevidenced claim, an unclassified sensitive field, a recommendation resting only on unproven claims), records where each fact came from, and brings the matching evidence and decisions into each prompt, labelled as data. Evidence carries its means of knowledge (observed, the authority's own word, inference, comparison, reported), so a high-confidence claim has to rest on the strong kinds. Details: [`references/ontology.md`](skills/harness-atelier/references/ontology.md).
 
 ### A glance at the dashboard
 
@@ -186,7 +202,7 @@ The generated dashboard is one HTML file that opens from disk. It reads only wha
 ## Testing
 
 ```bash
-python3 evals/run_evals.py      # 107 deterministic checks across 4 fixture harnesses
+python3 evals/run_evals.py      # 125 deterministic checks across 4 fixture harnesses, plus a Core harness grown with add_part.py
 python3 tools/package_skill.py  # builds dist/harness-atelier.skill
 ```
 

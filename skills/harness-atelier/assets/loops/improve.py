@@ -105,7 +105,7 @@ def improve(candidates=1, runs=3, pr=True, scorer=score, propose=None):
     base = cache["scores"]
     results = []
     for k in range(candidates):
-        cid = "improve-%s-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S"), k + 1)
+        cid = "improve-%s-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S-%f"), k + 1)  # two runs in one second must not share a branch
         wt = os.path.join(ROOT, ".harness", ".cache", "meta", cid)
         code, out = sh(["git", "worktree", "add", "-q", "-b", "improve/" + cid, wt, "origin/main"], ROOT)
         if code:

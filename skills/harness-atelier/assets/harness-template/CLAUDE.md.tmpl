@@ -58,11 +58,15 @@ The evaluator is a different agent from the one that made the work, on purpose: 
 
 Tasks → `records/tasks.md` · feedback → `records/feedback.md` · change requests → `records/changes.md` · approval rounds → `records/approvals.md` · gate runs → `records/gate-log.md` · deliveries → `records/ships.md` · reusable past work → `records/past-work.md`. Keep headers and status words exactly as written; the checker and dashboard read by column name. Pull before allocating a new ID; on a clash, renumber your own.
 
-## Learning loop
+## Learning: every miss becomes a fix
 
 When the owner states a rule ("from now on…", "always…", "never…"), write it the same turn: a row in `docs/decisions.md` (who, date, basis), and the rule itself where it applies (`CLAUDE.md`, `context/ux-context.md`, a skill or the rubric). Don't wait for confirmation to record what they just told you.
 
 When something goes wrong, the fix is never "be more careful". It is a permanent change to the harness: a rail, a line of memory, or a check. Record the miss and its fix in `docs/evolution.md` and the rule in `docs/decisions.md`. A comment that recurs becomes a rule; a one-off UI that recurs becomes a component; a flag that recurs becomes a sensor.
+
+## Add-on parts
+
+{{ADDON_PARTS}}
 
 ## Hard lines
 

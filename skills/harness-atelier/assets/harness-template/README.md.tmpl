@@ -12,9 +12,9 @@ A working harness for design work with AI: the rules, memory, workflows and chec
 | **Memory** | Where truth lives between sessions and people | `context/`, `docs/decisions.md`, `records/handovers.md` |
 | **Moves** | The workflow: stages, skills, agents, hooks | `CLAUDE.md`, `.claude/` |
 | **Checks** | Sensors (deterministic) then the gate (a separate evaluator) | `scripts/harness_check.py`, `.claude/skills/gate/` |
-| **Loop** | How each miss becomes a permanent fix | `docs/evolution.md`, `docs/decisions.md` |
+| **Learning** | How each miss becomes a permanent fix | `docs/evolution.md`, `docs/decisions.md` |
 
-Two more parts join when they are in scope: **Loops** (an orchestration loop that runs open tasks and a meta-harness that improves the harness, both only when due) and **Ontology** (a typed graph of the records with write-time gates, in `scripts/ontology/` when `.harness/ontology.json` is on).
+These five are the **Core** tier: every project has them. Two **add-ons** join when the work calls for them: **Automation** (an orchestration loop that runs open tasks and a meta-harness that improves the harness, both only when due; suggested for a team of 3 or more or a long project) and **Ontology** (a semantic layer, knowledge graph and GraphRAG over the records, with write-time gates; for regulated or evidence-heavy work). `python3 scripts/harness_check.py` says when a growth signal fires, and `python3 scripts/add_part.py automation|ontology` adds the part without touching the records.
 
 ## Start here
 

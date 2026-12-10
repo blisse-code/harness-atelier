@@ -1,5 +1,5 @@
 {
-  "_comment": "Filled in from the interview (references/interview.md). Every field left null or empty becomes a visible [[ASK: ...]] marker instead of a guess. role: 'project' (one client or product) or 'master' (a clean starting point you copy per project). confidential_terms are committed with the harness; confidential_terms_local (other clients' names, your rates) stay on this machine only. autonomy: propose | per-item | act-and-report. parallel_work: set true/false to override whether the reconciler agent is included. ontology: true adds the Ontology part (claim/evidence/decision gates, sensitive-field classification, learnings); recommended for regulated or traceability-heavy work.",
+  "_comment": "Filled in from the interview (references/interview.md). Every field left null or empty becomes a visible [[ASK: ...]] marker instead of a guess. role: 'project' (one client or product) or 'master' (a clean starting point you copy per project). confidential_terms are committed with the harness; confidential_terms_local (other clients' names, your rates) stay on this machine only. autonomy: propose | per-item | act-and-report. parallel_work: set true/false to override whether the reconciler agent is included. Tiers: every harness has the Core parts; automation: true adds the Automation add-on (team of 3+ or a long project), ontology: true adds the Ontology add-on (semantic layer, knowledge graph, GraphRAG, write gates; regulated or evidence-heavy work). Either can be added later with scripts/add_part.py.",
   "harness_name": "Northlight Studio Harness",
   "owner": "Priya (Design Lead)",
   "context": "agency",
@@ -109,5 +109,6 @@
     "Client brand guidelines v3"
   ],
   "eval_schedule": "With each gate run; otherwise once a working day; always before an internal review",
+  "automation": true,
   "ontology": true
 }

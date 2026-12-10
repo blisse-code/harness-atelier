@@ -55,12 +55,12 @@ def svg(w: int, h: int, title: str, desc: str, style: str, body: str) -> str:
             f'<style>\n  {font_face()}{PALETTE}{style}</style>\n<rect class="bg" width="{w}" height="{h}" rx="16"/>\n{body}\n</svg>\n')
 
 
-# ------------------------------------------------------------------ hero: seven parts on a ring
-# Names and order follow the parts table in skills/harness-atelier/SKILL.md (an eval checks they match).
-PARTS = [("Rails", "what output stays inside"), ("Memory", "truth between sessions"),
-         ("Moves", "the workflow itself"), ("Checks", "sensors, then a judge"),
-         ("Loop", "every miss, a fix"), ("Loops", "work runs when due"),
-         ("Ontology", "every claim traceable")]
+# ------------------------------------------------------------------ hero: seven parts on a ring, in two tiers
+# Names, order and tiers follow the parts table in skills/harness-atelier/SKILL.md (an eval checks they match).
+PARTS = [("Rails", "what output stays inside", "core"), ("Memory", "truth between sessions", "core"),
+         ("Moves", "the workflow itself", "core"), ("Checks", "sensors, then a judge", "core"),
+         ("Learning", "every miss, a fix", "core"), ("Automation", "work runs when due", "addon"),
+         ("Ontology", "semantic layer, graph, GraphRAG", "addon")]
 
 
 def hero() -> str:
@@ -69,7 +69,7 @@ def hero() -> str:
     parts = PARTS
     period = 14.0
     nodes = []
-    for i, (name, sub) in enumerate(parts):
+    for i, (name, sub, tier) in enumerate(parts):
         a = -math.pi / 2 + i * 2 * math.pi / len(parts)
         x, y = cx + r * math.cos(a), cy + r * math.sin(a)
         lx = x + (30 if math.cos(a) > 0.2 else -30 if math.cos(a) < -0.2 else 0)
@@ -79,15 +79,20 @@ def hero() -> str:
             ly = y - 2  # beside the dot, centred on it, so bottom labels never touch the ring
         delay = i * period / len(parts)
         nodes.append(
-            f'<g class="node" style="animation-delay:{delay:.2f}s">'
+            f'<g class="node {tier}" style="animation-delay:{delay:.2f}s">'
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="17" class="dot"/>'
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="17" class="halo" style="animation-delay:{delay:.2f}s;transform-origin:{x:.1f}px {y:.1f}px"/>'
             f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" class="label">{name}</text>'
             f'<text x="{lx:.1f}" y="{ly + 20:.1f}" text-anchor="{anchor}" class="sub muted">{sub}</text></g>')
     style = f"""
-  .ring {{ fill:none; stroke:var(--line); stroke-width:2; }}
+  .ring {{ fill:none; stroke:var(--accent); stroke-opacity:.35; stroke-width:3; }}
   .ring-flow {{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:6 14; animation: flow 6s linear infinite; }}
   .dot {{ fill:var(--panel); stroke:var(--accent); stroke-width:2.5; }}
+  .addon .dot {{ fill:var(--bg); stroke-dasharray:5 4; }}
+  .ring-add {{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:3 7; opacity:.7; }}
+  .lg {{ font-size:15px; }}
+  .lgdot {{ fill:var(--panel); stroke:var(--accent); stroke-width:2.5; }}
+  .lgdot.addon {{ fill:var(--bg); stroke-dasharray:4 3; }}
   .halo {{ fill:var(--accent); opacity:.0; animation: halo {period}s ease-out infinite; }}
   .orbit {{ transform-origin:{cx}px {cy}px; animation: spin {period}s linear infinite; }}
   .orbit circle {{ fill:var(--accent); }}
@@ -101,28 +106,42 @@ def hero() -> str:
   @keyframes flow {{ to {{ stroke-dashoffset:-40; }} }}
   @keyframes halo {{ 0% {{ opacity:.35; transform:scale(1); }} 18% {{ opacity:0; transform:scale(2.1); }} 100% {{ opacity:0; transform:scale(2.1); }} }}
 """
+    def at(i):  # point on the ring for part i
+        a = -math.pi / 2 + i * 2 * math.pi / len(parts)
+        return cx + r * math.cos(a), cy + r * math.sin(a)
+    last_core = max(i for i, p in enumerate(parts) if p[2] == "core")
+    (sx, sy), (ex, ey) = at(0), at(last_core)
+    core_arc = f"M{sx:.1f} {sy:.1f} A{r} {r} 0 1 1 {ex:.1f} {ey:.1f}"  # clockwise through the Core parts
+    addon_arc = f"M{ex:.1f} {ey:.1f} A{r} {r} 0 0 1 {sx:.1f} {sy:.1f}"  # dashed: the add-ons join here
     body = f"""
 <text x="64" y="150" class="h1">Harness Atelier</text>
 <text x="64" y="194" class="lede muted">A Claude skill that builds the harness around the AI,</text>
 <text x="64" y="222" class="lede muted">fitted to how a designer or team really works.</text>
 <rect x="64" y="258" width="196" height="34" rx="17" class="chip"/><text x="162" y="280" text-anchor="middle" class="chiptext">interview → map → build</text>
 <rect x="272" y="258" width="168" height="34" rx="17" class="chip"/><text x="356" y="280" text-anchor="middle" class="chiptext">verified, not assumed</text>
-<circle cx="{cx}" cy="{cy}" r="{r}" class="ring"/>
-<circle cx="{cx}" cy="{cy}" r="{r}" class="ring-flow"/>
+<path d="{core_arc}" class="ring"/>
+<path d="{core_arc}" class="ring-flow"/>
+<path d="{addon_arc}" class="ring-add"/>
+<circle cx="76" cy="338" r="9" class="lgdot"/><text x="94" y="343" class="lg"><tspan font-weight="700">Core</tspan><tspan class="muted"> every project</tspan></text>
+<circle cx="250" cy="338" r="9" class="lgdot addon"/><text x="268" y="343" class="lg"><tspan font-weight="700">Add-ons</tspan><tspan class="muted"> when the work grows</tspan></text>
 <g class="orbit"><circle cx="{cx}" cy="{cy - r}" r="6"/></g>
 {''.join(nodes)}
 """
-    names = [n for n, _ in parts]
-    return svg(1200, 440, "Harness Atelier: seven parts of a design harness",
+    names = [n for n, _, _ in parts]
+    core = [n for n, _, t in parts if t == "core"]
+    addons = [n for n, _, t in parts if t == "addon"]
+    return svg(1200, 440, "Harness Atelier: seven parts of a design harness, in two tiers",
                f"A ring of seven parts, {', '.join(names[:-1])} and {names[-1]}, with a marker travelling around it. "
+               f"The Core parts, {', '.join(core[:-1])} and {core[-1]}, sit on a solid arc: every project has them. "
+               f"The add-ons, {' and '.join(addons)}, sit on a dashed arc: they join when the work grows. "
                "Each part lights up as the marker passes.", style, body)
 
 
 # ------------------------------------------------------------------ workflow: seven phases
-# What Loops and Ontology add inside each phase (references/interview.md round 3, SKILL.md phases 2-5).
+# What the tiers and add-ons change inside each phase (references/interview.md "Starting tier", SKILL.md phases 1-5).
 # Shown as a chip that lights with its phase, so the phases stay seven and the story stays one line.
-WORKFLOW_ADDS = {"Interview": ("regulated work?", "Loops, Ontology on?"), "Map": ("seven parts", "owner, guide, sensor"),
-                 "Generate": ("seven parts", "Ontology if on"), "Tailor": ("ontology pack", "taxonomy, sensitive fields"),
+WORKFLOW_ADDS = {"Interview": ("starting tier", "regulated? team of 3+?"), "Map": ("Core + add-ons", "and why each one"),
+                 "Generate": ("Core + add-ons", "add more later"), "Tailor": ("ontology pack", "taxonomy, sensitive fields"),
                  "Verify": ("ontology checks", "discernment metrics")}
 
 
@@ -174,7 +193,7 @@ def workflow() -> str:
     mapx = x0 + 2 * step
     body = f"""
 <text x="{x0 - 24}" y="52" class="pname">Seven phases, one build</text>
-<text x="{x1 + 24}" y="52" text-anchor="end" class="legend muted">boxes: what Loops and Ontology add to a phase</text>
+<text x="{x1 + 24}" y="52" text-anchor="end" class="legend muted">boxes: the tier, and what the add-ons bring</text>
 <text x="{mapx:.1f}" y="{y - 44}" text-anchor="middle" class="cap">cheapest moment to correct</text>
 <line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" class="track"/>
 <line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" class="fill"/>
@@ -183,8 +202,9 @@ def workflow() -> str:
     return svg(1200, 312, "The seven phases of a harness build",
                "Look, Interview, Map, Generate, Tailor, Verify, Hand over. A progress line fills from left to right and "
                "each phase lights up in turn. Map is marked as the cheapest moment to correct the structure. Boxes under "
-               "five phases light with them: Interview asks whether the work is regulated or traceability-heavy and whether "
-               "to switch on Loops and Ontology; Map and Generate cover all seven parts; Tailor sets the ontology pack "
+               "five phases light with them: Interview picks the starting tier, asking whether the work is regulated and "
+               "whether 3 or more people work on it; Map and Generate show and build the Core parts plus any add-on "
+               "(Automation, Ontology), and more can be added later; Tailor sets the ontology pack "
                "(taxonomy and sensitive fields); Verify runs the ontology checks and the discernment metrics.", style, body)
 
 
@@ -316,7 +336,7 @@ def loop() -> str:
 <text x="200" y="206" text-anchor="middle" class="ctext">a miss</text>
 <text x="200" y="230" text-anchor="middle" class="csub muted">becomes a fix,</text>
 <text x="200" y="248" text-anchor="middle" class="csub muted">not a reminder</text>
-<text x="420" y="56" class="h">The learning loop</text>
+<text x="420" y="56" class="h">Learning: every miss becomes a fix</text>
 {''.join(rws)}
 {''.join(chain)}
 """
@@ -335,7 +355,7 @@ def loop() -> str:
     18% {{ fill:var(--accent-soft); stroke:var(--accent); }} 24% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
   @keyframes pulse {{ 0%, 100% {{ opacity:1; }} 50% {{ opacity:.35; }} }}
 """
-    return svg(1200, 640, "The learning loop: every miss becomes a permanent fix",
+    return svg(1200, 640, "Learning: every miss becomes a permanent fix",
                "A rotating loop labelled 'a miss becomes a fix, not a reminder' beside six rows that light up in turn: "
                "a repeated comment becomes a rule, a repeated one-off UI a component, a greppable problem a sensor, "
                "a judgement problem a rubric line, re-explained context a line in the brief, and a rule that stops holding an eval case. "
@@ -367,7 +387,7 @@ def evals() -> str:
     # Meta-harness band: a candidate change is scored on the same evals and kept only if it beats main.
     my = 404
     meta = (f'<rect x="56" y="{my}" width="1088" height="76" rx="12" class="band"/>'
-            f'<text x="76" y="{my + 32}" class="name">Meta-harness</text>'
+            f'<text x="76" y="{my + 32}" class="name">Meta-harness <tspan class="what muted">(Automation)</tspan></text>'
             f'<text x="76" y="{my + 54}" class="what muted">keeps one harness change only if these evals score better, with no regression</text>'
             f'<text x="756" y="{my + 32}" text-anchor="end" class="what muted">main</text>'
             f'<rect x="768" y="{my + 21}" width="240" height="12" rx="6" class="trk"/>'
@@ -461,7 +481,7 @@ def loops() -> str:
     body.append(f'<path d="M{xa} {y1 + 4} C{xa} {y1 + 52}, {xb} {y1 + 52}, {xb} {y1 + 8}" class="retry"/>'
                 f'<path d="M{xb - 6} {y1 + 16} L{xb} {y1 + 6} L{xb + 6} {y1 + 16}" class="rhead"/>'
                 f'<text x="{(xa + xb) / 2}" y="{y1 + 62}" text-anchor="middle" class="rtext">fails → retry with only the failure evidence</text>')
-    body.insert(0, f'<text x="{x0}" y="56" class="h">Two loops, one rhythm</text>'
+    body.insert(0, f'<text x="{x0}" y="56" class="h">Automation: two loops, one rhythm</text>'
                 f'<text x="{x0}" y="80" class="lsub muted">The orchestration loop runs the work; the meta-harness improves the harness. Neither merges its own work.</text>')
     body.append(f'<text x="{x0}" y="506" class="due">Both run only when due:</text>'
                 f'<text x="{x0 + 196}" y="506" class="duesub muted">someone asks · 2 working days before a review · once a week otherwise. Each run costs real usage.</text>')
@@ -483,8 +503,8 @@ def loops() -> str:
   @keyframes lit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 4% {{ fill:var(--accent-soft); stroke:var(--accent); }}
     16% {{ fill:var(--accent-soft); stroke:var(--accent); }} 24% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
 """
-    return svg(1200, 540, "Loops: the orchestration loop and the meta-harness",
-               "Two lanes that light up in one rhythm. The orchestration loop takes every open task, routes a person's work "
+    return svg(1200, 540, "Automation: the orchestration loop and the meta-harness",
+               "The Automation add-on: two lanes that light up in one rhythm. The orchestration loop takes every open task, routes a person's work "
                "to a request and the rest to a fresh worker, checks the result with scripts and a separate judge, retries "
                "with only the failure evidence, and opens a pull request a person merges. The meta-harness scores main, "
                "has a proposer make one harness change, keeps it only if the evals pass more often with no regression, and "
@@ -523,7 +543,7 @@ def ontology() -> str:
         ("Claim", "supportedBy", "Evidence", "means: observation"),
         ("Decision", "explainedBy", "Rationale", "a person's words"),
         ("Point of view", "ownedBy", "Person", "a named person, never Claude")]
-    g = [f'<text x="{gx}" y="{gy - 14}" class="h2">The graph: every link has a source</text>']
+    g = [f'<text x="{gx}" y="{gy - 14}" class="h2">Knowledge graph: every link has a source</text>']
     for r, (a, e, b, tag) in enumerate(graph):
         y = gy + 12 + r * 92
         d = 5.5 + r * 0.6
@@ -535,18 +555,21 @@ def ontology() -> str:
                  f'<rect x="{gx + 336}" y="{y}" width="168" height="44" rx="22" class="gnode"/>'
                  f'<text x="{gx + 420}" y="{y + 28}" text-anchor="middle" class="gtext">{b}</text>'
                  f'<text x="{gx + 420}" y="{y + 64}" text-anchor="middle" class="gtag">{tag}</text>')
-    steps = [("A problem is resolved", 56, 230), ("It becomes a learning", 316, 230), ("prevents", 600, 140),
-             ("foresees", 764, 140), ("auto-resolves", 928, 160)]
-    lp = ['<text x="56" y="514" class="h2">The learning loop</text>'
-          '<text x="236" y="514" class="lsub muted">a person confirms each learning before it acts</text>']
-    for i, (t, x, w) in enumerate(steps):
-        d = i * 0.9
-        lp.append(f'<rect x="{x}" y="532" width="{w}" height="40" rx="20" class="chip" style="animation-delay:{d:.2f}s"/>'
-                  f'<text x="{x + w / 2}" y="558" text-anchor="middle" class="ctext">{t}</text>')
-        if i in (0, 1):
-            nx = steps[i + 1][1]
-            lp.append(f'<path d="M{x + w + 6} 552 H{nx - 8}" class="link"/>'
-                      f'<path d="M{nx - 14} 547 L{nx - 8} 552 L{nx - 14} 557" class="head"/>')
+    # The three layers the part is made of, on the definitions they rest on (references/ontology.md).
+    layers = [("Definitions and rules", ["classes, shapes, policies", "and a project pack"]),
+              ("Semantic layer", ["one shared vocabulary;", "every record tagged with", "the concepts it names"]),
+              ("Knowledge graph", ["records become nodes;", "every link keeps its source"]),
+              ("GraphRAG", ["text and concept hits,", "expanded through the graph,", "go into the prompt as data"])]
+    lw, lgap, ly = 251, 28, 528
+    lp = ['<text x="56" y="512" class="h2">Three layers on one set of definitions</text>']
+    for i, (t, subs) in enumerate(layers):
+        x = 56 + i * (lw + lgap)
+        lp.append(f'<rect x="{x}" y="{ly}" width="{lw}" height="92" rx="12" class="chip" style="animation-delay:{i * 1.2:.2f}s"/>'
+                  f'<text x="{x + 16}" y="{ly + 28}" class="ltitle">{t}</text>'
+                  + "".join(f'<text x="{x + 16}" y="{ly + 50 + k * 18}" class="lsub2 muted">{u}</text>' for k, u in enumerate(subs)))
+        if i:
+            lp.append(f'<path d="M{x - lgap + 4} {ly + 46} H{x - 5}" class="link"/>'
+                      f'<path d="M{x - 11} {ly + 41} L{x - 5} {ly + 46} L{x - 11} {ly + 51}" class="head"/>')
     style = f"""
   .h {{ font-size:22px; font-weight:700; }}
   .h2 {{ font-size:18px; font-weight:700; }}
@@ -570,14 +593,15 @@ def ontology() -> str:
   .link {{ fill:none; stroke:var(--muted); stroke-width:2; }}
   .head {{ fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
   .chip {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; animation: lit {period}s ease-in-out infinite backwards; }}
-  .ctext {{ font-size:15px; font-weight:600; }}
+  .ltitle {{ font-size:16px; font-weight:700; }}
+  .lsub2 {{ font-size:14px; }}
   @keyframes emph {{ 0% {{ stroke-width:2; }} 4% {{ stroke-width:5; }} 14% {{ stroke-width:2; }} 100% {{ stroke-width:2; }} }}
   @keyframes lit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 5% {{ fill:var(--accent-soft); stroke:var(--accent); }}
     30% {{ fill:var(--accent-soft); stroke:var(--accent); }} 40% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
 {keys}"""
     body = f"""
-<text x="56" y="56" class="h">Ontology: every write is checked, then remembered</text>
-<text x="56" y="82" class="sub muted">Optional part, for regulated or traceability-heavy work. The records stay the truth; the graph is rebuilt from them.</text>
+<text x="56" y="56" class="h">Ontology: semantic layer, knowledge graph, GraphRAG</text>
+<text x="56" y="82" class="sub muted">An add-on for regulated or evidence-heavy work. Every write is checked, then remembered; the records stay the truth.</text>
 <text x="56" y="128" class="wlabel muted">a write</text>
 {gates}
 {items}
@@ -585,18 +609,80 @@ def ontology() -> str:
 {''.join(g)}
 {''.join(lp)}
 """
-    return svg(1200, 600, "Ontology: gates on every write, a traceable graph, and a learning loop",
+    return svg(1200, 650, "Ontology: semantic layer, knowledge graph and GraphRAG, with gates on every write",
                "A write passes a pre-gate that checks shape and policy: a high-confidence claim with no evidence and a "
                "sensitive field with no classification are blocked, each with a fix hint. A clean write passes the post-gate, "
                "which records its provenance in the graph and the ledger. In the graph a Claim is supportedBy Evidence tagged "
                "with its means of knowledge, a Decision is explainedBy a Rationale, and a point of view is owned by a named "
-               "person. Below, the learning loop: a resolved problem becomes a learning that a person confirms, which then "
-               "prevents, foresees and auto-resolves repeats.", style, body)
+               "person. Below, the part's three layers on one set of definitions and rules (classes, shapes, policies and a "
+               "project pack): a semantic layer, one shared vocabulary that tags every record with the concepts it names; "
+               "a knowledge graph, where records become nodes and every link keeps its source; and GraphRAG, where text "
+               "and concept hits are expanded through the graph and go into the prompt context, labelled as data.",
+               style, body)
+
+
+# ------------------------------------------------------------------ growth: Core first, add a part when a signal fires
+# Signals and thresholds follow check_growth() in the template's scripts/harness_check.py.
+def growth() -> str:
+    period = 10.0
+    lanes = [(104, "a team of 3 or more", "or 8+ weeks, or 20 open tasks", "automation", "Automation"),
+             (204, "a regulated brief", "or 20+ insights to keep traceable", "ontology", "Ontology")]
+    body = ['<text x="56" y="56" class="h">Start at Core; add a part when a signal fires</text>',
+            '<text x="56" y="80" class="sub muted">The harness check reports the signals. One command adds the part, '
+            'and never touches the records.</text>',
+            '<rect x="56" y="104" width="280" height="170" rx="14" class="core"/>',
+            '<text x="76" y="136" class="t">Core</text><text x="132" y="136" class="s muted">every project</text>']
+    for k, name in enumerate(["Rails", "Memory", "Moves", "Checks", "Learning"]):
+        y = 164 + k * 22
+        body.append(f'<circle cx="82" cy="{y - 5}" r="5" class="cdot"/><text x="96" y="{y}" class="s">{name}</text>')
+    for i, (y, sig, sig2, arg, part) in enumerate(lanes):
+        d = i * period / 2
+        mid = y + 35
+        body.append(
+            f'<path d="M336 {mid} H372" class="link"/><path d="M366 {mid - 5} L372 {mid} L366 {mid + 5}" class="head"/>'
+            f'<rect x="380" y="{y}" width="280" height="70" rx="12" class="sig" style="animation-delay:{d:.2f}s"/>'
+            f'<text x="398" y="{y + 30}" class="t2">{sig}</text><text x="398" y="{y + 52}" class="s muted">{sig2}</text>'
+            f'<path d="M660 {mid} H696" class="link"/><path d="M690 {mid - 5} L696 {mid} L690 {mid + 5}" class="head"/>'
+            f'<rect x="704" y="{y + 11}" width="220" height="48" rx="24" class="cmd" style="animation-delay:{d:.2f}s"/>'
+            f'<text x="814" y="{y + 41}" text-anchor="middle" class="ct">add_part.py {arg}</text>'
+            f'<path d="M924 {mid} H960" class="link"/><path d="M954 {mid - 5} L960 {mid} L954 {mid + 5}" class="head"/>'
+            f'<rect x="968" y="{y}" width="176" height="70" rx="12" class="add" style="animation-delay:{d:.2f}s"/>'
+            f'<text x="988" y="{y + 30}" class="t2">+ {part}</text><text x="988" y="{y + 52}" class="s muted">joins Core</text>')
+    body.append('<text x="56" y="312" class="s muted">Nothing is forced on a project: each add-on costs upkeep and usage, '
+                'so it joins when the work needs it.</text>')
+    style = f"""
+  .h {{ font-size:22px; font-weight:700; }}
+  .sub {{ font-size:15px; }}
+  .t {{ font-size:20px; font-weight:700; }}
+  .t2 {{ font-size:16px; font-weight:700; }}
+  .s {{ font-size:14px; }}
+  .ct {{ font-size:15px; font-weight:700; fill:var(--accent); }}
+  .core {{ fill:var(--panel); stroke:var(--accent); stroke-width:2; }}
+  .cdot {{ fill:var(--accent); }}
+  .link {{ fill:none; stroke:var(--muted); stroke-width:2; }}
+  .head {{ fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .sig {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; animation: sig {period}s ease-in-out infinite backwards; }}
+  .cmd {{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.5; animation: cmd {period}s ease-in-out infinite backwards; }}
+  .add {{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:2; stroke-dasharray:6 0;
+          animation: add {period}s ease-in-out infinite backwards; }}
+  @keyframes sig {{ 0% {{ stroke:var(--line); fill:var(--panel); }} 6% {{ stroke:var(--warn); fill:var(--warn-soft); }}
+    30% {{ stroke:var(--warn); fill:var(--warn-soft); }} 40% {{ stroke:var(--line); fill:var(--panel); }} 100% {{ stroke:var(--line); fill:var(--panel); }} }}
+  @keyframes cmd {{ 0%, 14% {{ fill:var(--panel); stroke:var(--line); }} 20% {{ fill:var(--accent-soft); stroke:var(--accent); }}
+    100% {{ fill:var(--accent-soft); stroke:var(--accent); }} }}
+  @keyframes add {{ 0%, 26% {{ fill:var(--bg); stroke-dasharray:6 5; }} 34% {{ fill:var(--accent-soft); stroke-dasharray:6 0; }}
+    100% {{ fill:var(--accent-soft); stroke-dasharray:6 0; }} }}
+"""
+    return svg(1200, 340, "Growth path: start at Core, add a part when a signal fires",
+               "A Core box holds Rails, Memory, Moves, Checks and Learning: every project has them. Two lanes lead out of it. "
+               "When a team reaches 3 or more people, or the project runs past 8 weeks or 20 open tasks, the signal lights "
+               "and add_part.py automation adds the Automation part, whose dashed outline turns solid. When the brief "
+               "mentions regulated work, or the insights pass 20, add_part.py ontology adds the Ontology part. The harness "
+               "check reports the signals, and adding a part never touches the records.", style, "\n".join(body))
 
 
 def main() -> None:
     for name, fn in [("hero", hero), ("workflow", workflow), ("checks", checks), ("loop", loop), ("evals", evals),
-                     ("loops", loops), ("ontology", ontology)]:
+                     ("loops", loops), ("ontology", ontology), ("growth", growth)]:
         (OUT / f"{name}.svg").write_text(fn(), encoding="utf-8")
         print(f"wrote docs/visuals/{name}.svg")
 

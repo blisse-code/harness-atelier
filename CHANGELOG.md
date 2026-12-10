@@ -1,9 +1,18 @@
 # Changelog
 
-## 1.0.1
+## 2.0.0
 
-- README diagrams now show Loops and Ontology in the workflow, checks, evals and learning loop: what the interview, map, generate, tailor and verify phases add; the ontology write gates before the sensors and the discernment checks with the evaluator; an Ontology evals row and the meta-harness keeping only a better change; the confirmed-learning chain and owned points of view. README alt text and `docs/how-it-works.md` match. The generated dashboard shows nothing Loops- or Ontology-specific, so its screenshot is unchanged.
-- A new eval per diagram (checks, loop, evals) fails if it stops naming its Ontology or Loops piece: 107 deterministic evals (was 104).
+A major release: a harness now **starts small and grows**. Nothing a harness can have is forced on every project.
+
+- **Tiers.** Every harness gets the **Core**: Rails, Memory, Moves, Checks and Learning. Two **add-ons** join when the work calls for them: **Automation** (suggested for a team of 3 or more or a project longer than about 8 weeks) and **Ontology** (regulated or evidence-heavy work). The interview picks the starting tier (config `"automation"` and `"ontology"`); the scaffold copies the Automation reference scripts to `scripts/automation/` when it is on.
+- **Growth signals.** A generated harness's `scripts/harness_check.py` reports them, apart from its findings: the team reaches 3 people, the project runs past 8 weeks or 20 open tasks (Automation); the brief or scope mentions regulated work, or the insights pass 20 claims (Ontology). The session-start note repeats them.
+- **One command to add a part later:** `python3 scripts/add_part.py automation|ontology` in the harness (it finds the skill's `scripts/add_part.py`). It copies the part's files without overwriting any, wires the ontology hooks after the harness's own (once, however often it runs), adds the evidence record and the `pov` confidence to the schema, switches the part on in the config and adds its line to `CLAUDE.md` under a new "Add-on parts" section. It never edits an existing record.
+- **`verify_harness.py`** scores maturity on the Core parts, reports the tier ("Core + Ontology") and the growth signals; an add-on that is on but not working caps maturity at prototype.
+- **Renamed parts.** Loop is now **Learning**; Loops is now **Automation**. File names are unchanged (`docs/evolution.md`, `assets/loops/`), so harnesses built on 1.x keep working; `references/loops.md` points to the new `references/automation.md`.
+- **Ontology, named by its layers:** semantic layer, knowledge graph, GraphRAG, on one set of definitions and rules. The ontology diagram shows the three layers.
+- **Fix:** the meta-harness's candidate IDs include microseconds, so two runs in one second no longer collide on a branch name (the reference tests could fail on a fast machine).
+- **Visuals:** the hero ring shows Core on a solid arc and the add-ons on a dashed one; a new growth diagram shows Core, a signal, `add_part.py` and the added part. The workflow, checks, evals and learning diagrams show what the tiers, Automation and Ontology add (folded in from the unreleased 1.0.1): the starting tier at Interview, Core plus add-ons at Map and Generate, the ontology pack at Tailor, the ontology checks and discernment metrics at Verify; the ontology write gates before the sensors and the discernment checks (neti neti, shreyas over preyas) with the evaluator; an Ontology evals row and the meta-harness keeping only a better change; the confirmed-learning chain and owned points of view. Alt text, README and `docs/how-it-works.md` match. The generated dashboard shows nothing add-on specific, so its screenshot is unchanged.
+- 125 deterministic evals (was 104): part names and tiers match across SKILL.md, the README, the hero, the scaffold and the verifier; the checks, loop and evals diagrams name their Ontology and Automation pieces; a Core harness raises growth signals, `add_part.py` grows it to Core + Automation + Ontology without touching records, and its tests pass afterwards on this Python, the default `python3` and 3.9.
 
 ## 1.0.0
 

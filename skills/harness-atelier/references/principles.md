@@ -8,7 +8,7 @@ Each principle says what to do, why, and where this skill puts it into practice.
 3. Rails
 4. Moves: workflow, skills, agents, hooks
 5. Checks
-6. Loop
+6. Learning
 7. Fitting it to designers
 8. Anti-patterns
 
@@ -60,7 +60,7 @@ Each principle says what to do, why, and where this skill puts it into practice.
 32a. **Check the harness too, not just the work.** The gate checks a deliverable; evals check that the harness itself still behaves: its scripts give the right result, Claude follows its rules every time (several runs, not one), and the gate catches planted problems without inventing new ones. Start from real misses; grade the end state in the files, never what Claude says it did; run in a throwaway copy with no connectors. Every failure is triaged: is the eval wrong, the harness wrong, or the gate wrong? *[ANT evals guidance, AH]*
 32. **Approval and shipping are different events.** A round can be approved and never shipped; record both. *[RAM, AH]*
 
-## 6. Loop
+## 6. Learning
 
 33. **Every miss becomes a permanent fix.** A recurring comment becomes a rule, a recurring one-off UI a component, a recurring flag a sensor, and past failures go into context. → failure register. *[KG, DH, Hashimoto via AH]*
 34. **Every rule has a source.** Who decided, when, on what basis. Without it nobody can safely change the rule later. → `docs/decisions.md`. *[AH]*
