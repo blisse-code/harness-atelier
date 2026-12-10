@@ -1,0 +1,129 @@
+{
+ "@context": "context.jsonld",
+ "shapes": [
+  {
+   "@id": "shape:Claim",
+   "sh:targetClass": "Claim",
+   "sh:property": [
+    {
+     "sh:path": "id",
+     "sh:minCount": 1,
+     "sh:pattern": "^I-\\d+$"
+    },
+    {
+     "sh:path": "insight",
+     "sh:minCount": 1
+    },
+    {
+     "sh:path": "evidence",
+     "sh:minCount": 1
+    },
+    {
+     "sh:path": "confidence",
+     "sh:minCount": 1,
+     "sh:in": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "sh:path": "supportedBy",
+     "sh:class": "Evidence",
+     "sh:minCount": 0
+    }
+   ]
+  },
+  {
+   "@id": "shape:PointOfView",
+   "sh:targetClass": "PointOfView",
+   "sh:property": [
+    {
+     "sh:path": "id",
+     "sh:minCount": 1,
+     "sh:pattern": "^I-\\d+$"
+    },
+    {
+     "sh:path": "insight",
+     "sh:minCount": 1
+    },
+    {
+     "sh:path": "confidence",
+     "sh:minCount": 1,
+     "sh:in": [
+      "pov",
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "sh:path": "revisit_by",
+     "sh:datatype": "xsd:date"
+    }
+   ]
+  },
+  {
+   "@id": "shape:Evidence",
+   "sh:targetClass": "Evidence",
+   "sh:property": [
+    {
+     "sh:path": "id",
+     "sh:minCount": 1,
+     "sh:pattern": "^E-\\d+$"
+    },
+    {
+     "sh:path": "evidence",
+     "sh:minCount": 1
+    },
+    {
+     "sh:path": "source",
+     "sh:minCount": 1,
+     "sh:maxCount": 1
+    },
+    {
+     "sh:path": "captured",
+     "sh:datatype": "xsd:date"
+    }
+   ]
+  },
+  {
+   "@id": "shape:Decision",
+   "sh:targetClass": "Decision",
+   "sh:property": [
+    {
+     "sh:path": "id",
+     "sh:minCount": 1,
+     "sh:pattern": "^D\\d+$"
+    },
+    {
+     "sh:path": "date",
+     "sh:datatype": "xsd:date"
+    },
+    {
+     "sh:path": "supersedes",
+     "sh:class": "Decision"
+    }
+   ]
+  },
+  {
+   "@id": "shape:DataField",
+   "sh:targetClass": "DataField",
+   "sh:property": [
+    {
+     "sh:path": "concept",
+     "sh:minCount": 1
+    },
+    {
+     "sh:path": "hasSensitivity",
+     "sh:minCount": 1,
+     "sh:class": "SensitivityLevel"
+    },
+    {
+     "sh:path": "appearsIn",
+     "sh:minCount": 1
+    }
+   ]
+  }
+ ]
+}

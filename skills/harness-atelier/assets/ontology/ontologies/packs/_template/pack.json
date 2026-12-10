@@ -1,0 +1,6 @@
+{
+  "name": "_template",
+  "version": "0.1.0",
+  "extends": "core",
+  "_doc": "Starter pack with generic personal-data fields. Make your own with `python3 scripts/ontology/cli.py new-pack <name>` (copies this folder and validates it), then set \"pack\": \"<name>\" in .harness/ontology.json. taxonomy.jsonld holds the domain and sensitivity SKOS schemes plus field concepts (synonyms, default sensitivity and restrictions); restrictions.jsonld holds each restriction's display, error and build rules; classifications.jsonld lists the sensitive fields that appear in prototype files. shapes.jsonld and policies.jsonld add to the core ones."
+}

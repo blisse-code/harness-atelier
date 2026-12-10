@@ -1,0 +1,4 @@
+{
+  "_doc": "Sources outside the repo that evidence may cite as source:<id> (a Drive file, a recording, a survey export). Register each once: id, title, where it lives. Rule R-CORE-001 treats a registered source as resolving.",
+  "sources": []
+}

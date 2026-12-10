@@ -4,7 +4,8 @@
     python3 verify_harness.py /path/to/harness
 
 Runs real tests, not a file listing:
-  1. Every part (Rails, Memory, Moves, Checks, Loop) has its files.
+  1. Every part (Rails, Memory, Moves, Checks, Loop, and Ontology when the config enables it) has its files,
+     and the ontology hooks are registered in .claude/settings.json.
   2. Every record parses against .harness/schema.json.
   3. The sensors run and return a verdict.
   4. The write-time guard blocks a planted confidential term (uses a throwaway
@@ -36,6 +37,17 @@ PARTS = {
                "evals/run.py", "evals/cases.json", ".claude/skills/evals/SKILL.md"],
     "Loop": ["docs/evolution.md", "docs/decisions.md", "records/past-work.md"],
 }
+ONTOLOGY_PART = [".harness/ontology.json", ".harness/sources.json", "docs/ontology.md", "learnings/README.md",
+                 "ontologies/core/core.jsonld", "ontologies/core/context.jsonld", "ontologies/core/shapes.jsonld",
+                 "ontologies/core/policies.jsonld", "ontologies/packs/_template/pack.json",
+                 "ontologies/packs/_template/taxonomy.jsonld", "ontologies/packs/_template/restrictions.jsonld",
+                 "ontologies/packs/_template/classifications.jsonld", "ontologies/packs/_template/shapes.jsonld",
+                 "ontologies/packs/_template/policies.jsonld",
+                 ".claude/hooks/ontology_pre.py", ".claude/hooks/ontology_post.py", ".claude/hooks/ontology_context.py",
+                 "evals/tests/test_ontology.py"] + [f"scripts/ontology/{m}.py" for m in (
+                     "common", "kg", "ingest", "shapes", "policy", "fields", "gate", "context", "reasoning", "learnings",
+                     "packs", "audit", "sdk", "cli")]
+ONTOLOGY_HOOKS = {"UserPromptSubmit": "ontology_context.py", "PreToolUse": "ontology_pre.py", "PostToolUse": "ontology_post.py"}
 SEED = re.compile(r"<!--\s*status:\s*seed", re.I)
 ASK = re.compile(r"\[\[ASK:")
 
@@ -60,6 +72,8 @@ def main() -> int:
     master = cfg.get("role") == "master"
     if "design" not in tracks:
         PARTS["Rails"] = [f for f in PARTS["Rails"] if not f.startswith("system/")]
+    if cfg.get("ontology"):
+        PARTS["Ontology"] = ONTOLOGY_PART + (["records/evidence.md"] if "research" in tracks else [])
     for part, files in PARTS.items():
         missing = [f for f in files if not (root / f).exists()]
         seeded = [f for f in files if (root / f).exists() and (root / f).suffix == ".md"
@@ -115,6 +129,12 @@ def main() -> int:
         hook_line = f"{len(refs)} hook command(s), {len(dead)} dead"
         if dead:
             problems.append(f"hooks point to missing files: {dead}")
+        if cfg.get("ontology"):
+            unwired = [f"{ev}: {script}" for ev, script in ONTOLOGY_HOOKS.items()
+                       if script not in json.dumps(settings.get("hooks", {}).get(ev, []))]
+            if unwired:
+                problems.append(f"ontology hooks not registered in .claude/settings.json: {unwired}")
+                results["Ontology"]["state"] = "thin"
 
     code, out = run([sys.executable, "scripts/build_dashboard.py", "--quiet"], root)
     dash_line = "dashboard builds" if code == 0 and (root / "dashboard" / "data.js").exists() else f"dashboard FAILED: {out[:200]}"
@@ -137,7 +157,7 @@ def main() -> int:
         maturity = "sketch"
     elif states.count("working") <= 2 or sens.get("fails", 0):
         maturity = "wireframe"
-    elif states.count("working") < 5 or asks:
+    elif states.count("working") < len(states) or asks:
         maturity = "prototype"
     else:
         maturity = "production"

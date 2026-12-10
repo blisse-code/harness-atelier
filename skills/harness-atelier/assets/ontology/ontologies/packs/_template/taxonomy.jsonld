@@ -1,0 +1,185 @@
+{
+ "@context": "../../core/context.jsonld",
+ "schemes": [
+  {
+   "@id": "scheme:domain",
+   "label": "Domain terms"
+  },
+  {
+   "@id": "scheme:sensitivity",
+   "label": "Sensitivity levels"
+  },
+  {
+   "@id": "scheme:fields",
+   "label": "Field types"
+  }
+ ],
+ "regulations": [
+  {
+   "@id": "reg:data-protection",
+   "label": "Data-protection law",
+   "definition": "Replace with the law and the client's compliance notes that govern personal data in this project."
+  }
+ ],
+ "concepts": [
+  {
+   "@id": "sens:pii.direct",
+   "@type": "SensitivityLevel",
+   "inScheme": "scheme:sensitivity",
+   "label": "pii.direct",
+   "definition": "Identifies a person on its own or with little else."
+  },
+  {
+   "@id": "sens:pii.identifier",
+   "@type": "SensitivityLevel",
+   "inScheme": "scheme:sensitivity",
+   "label": "pii.identifier",
+   "broader": "sens:pii.direct",
+   "definition": "A government or account identifier: national ID, passport, account number."
+  },
+  {
+   "@id": "sens:financial",
+   "@type": "SensitivityLevel",
+   "inScheme": "scheme:sensitivity",
+   "label": "financial",
+   "definition": "Payment and account details."
+  },
+  {
+   "@id": "sens:health",
+   "@type": "SensitivityLevel",
+   "inScheme": "scheme:sensitivity",
+   "label": "health",
+   "definition": "Health or medical information."
+  },
+  {
+   "@id": "field:Email",
+   "inScheme": "scheme:fields",
+   "label": "Email",
+   "altLabel": [
+    "email address"
+   ],
+   "hiddenLabel": [
+    "email"
+   ],
+   "autocomplete": [
+    "email"
+   ],
+   "hasSensitivity": [
+    "sens:pii.direct"
+   ],
+   "hasRestriction": [
+    "restriction:consent-required"
+   ],
+   "governedBy": [
+    "reg:data-protection"
+   ]
+  },
+  {
+   "@id": "field:Phone",
+   "inScheme": "scheme:fields",
+   "label": "Phone number",
+   "altLabel": [
+    "mobile number",
+    "phone"
+   ],
+   "hiddenLabel": [
+    "phone",
+    "mobile",
+    "tel"
+   ],
+   "autocomplete": [
+    "tel"
+   ],
+   "hasSensitivity": [
+    "sens:pii.direct"
+   ],
+   "hasRestriction": [
+    "restriction:consent-required"
+   ],
+   "governedBy": [
+    "reg:data-protection"
+   ]
+  },
+  {
+   "@id": "field:DateOfBirth",
+   "inScheme": "scheme:fields",
+   "label": "Date of birth",
+   "altLabel": [
+    "birth date"
+   ],
+   "hiddenLabel": [
+    "dob",
+    "birthdate",
+    "birthday"
+   ],
+   "autocomplete": [
+    "bday"
+   ],
+   "hasSensitivity": [
+    "sens:pii.direct"
+   ],
+   "hasRestriction": [
+    "restriction:consent-required"
+   ],
+   "governedBy": [
+    "reg:data-protection"
+   ]
+  },
+  {
+   "@id": "field:NationalId",
+   "inScheme": "scheme:fields",
+   "label": "National ID number",
+   "altLabel": [
+    "national id",
+    "id number",
+    "identification number",
+    "passport number"
+   ],
+   "hiddenLabel": [
+    "national-id",
+    "nationalid",
+    "national id",
+    "passport"
+   ],
+   "hasSensitivity": [
+    "sens:pii.identifier"
+   ],
+   "hasRestriction": [
+    "restriction:mask-on-display",
+    "restriction:no-autofill-from-cache",
+    "restriction:consent-required",
+    "restriction:retention-limit"
+   ],
+   "governedBy": [
+    "reg:data-protection"
+   ]
+  },
+  {
+   "@id": "field:CardNumber",
+   "inScheme": "scheme:fields",
+   "label": "Card number",
+   "altLabel": [
+    "credit card number",
+    "debit card number"
+   ],
+   "hiddenLabel": [
+    "card-number",
+    "cardnumber",
+    "cc-number"
+   ],
+   "autocomplete": [
+    "cc-number"
+   ],
+   "hasSensitivity": [
+    "sens:financial"
+   ],
+   "hasRestriction": [
+    "restriction:mask-on-display",
+    "restriction:no-autofill-from-cache"
+   ],
+   "governedBy": [
+    "reg:data-protection"
+   ]
+  }
+ ]
+}

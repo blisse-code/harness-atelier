@@ -1,0 +1,15 @@
+{
+  "_doc": "Switch for the ontology hooks (.claude/hooks/ontology_*.py, scripts/ontology). Set enabled to false to turn all three off in one edit. rules: block | warn | alert | off per rule (defaults in ontologies/core/policies.jsonld). pack: the folder under ontologies/packs/ in use.",
+  "enabled": true,
+  "pack": "_template",
+  "rules": {
+    "R-CORE-001": "block",
+    "R-CORE-002": "warn",
+    "R-CORE-003": "warn",
+    "R-CORE-004": "block",
+    "R-CORE-005": "warn",
+    "R-CORE-006": "alert",
+    "R-CORE-007": "warn",
+    "SHAPE": "block"
+  }
+}

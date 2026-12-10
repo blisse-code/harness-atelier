@@ -47,6 +47,7 @@ If they have two reference projects (one research-only, one research plus design
 | A new client or product with nothing to inherit, or an established one? | New: building the rails is the first deliverable. Established: iterate against them, and treat drift as a finding | `design_system.speed` |
 | What must never leak (rates, other clients' names, unreleased product names)? | Seeds the guard and the commit hook. Split: this project's own terms are committed; anything that must not travel with the repo (other clients, your rates) stays machine-local. Let them type real terms into the files themselves if they prefer | `confidential_terms`, `confidential_terms_local` |
 | Any non-negotiable standards: accessibility level, brand rules, regulatory constraints? | These become gate criteria | `standards` |
+| Is the work regulated, or will anyone need to trace a claim, decision or data field back to its source (an auditor, a compliance team, a client's legal review)? Do prototypes show personal or regulated data (IDs, payment, health)? | Yes to either: add the Ontology part (recommend it; it is off otherwise). Claims need evidence that resolves, decisions keep their why, sensitive fields are classified before they reach a prototype, and every gate decision lands in an append-only ledger. See `references/ontology.md` | `ontology` (true/false) |
 
 ## Round 4: checks and gates
 
@@ -70,6 +71,7 @@ If they have two reference projects (one research-only, one research plus design
 | Design system source and speed | `CLAUDE.md` rails, `system/*`, `system/system-log.md` |
 | Confidential terms | `.harness/confidential.txt` (committed) and `.harness/confidential.local.txt` (machine-only); never `harness.config.json` |
 | Standards, autonomy | `docs/gate-rubric.md`; `CLAUDE.md` and `docs/decisions.md` |
+| Regulated or traceability-heavy work | Ontology part: `ontologies/`, `scripts/ontology/`, three hooks in `.claude/settings.json`, `records/evidence.md`, `docs/ontology.md` |
 | Team and roles | `docs/onboarding.md`, routing in `next-steps` |
 | Repeated reviewer catches, standards | `docs/gate-rubric.md` project-specific criteria |
 
