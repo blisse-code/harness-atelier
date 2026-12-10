@@ -105,7 +105,7 @@ The scaffold gives structure; this phase gives it their substance. Detail for ea
 ### Phase 6: Hand over
 
 Keep it short:
-- what was built (the six parts, plus Ontology if enabled, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
+- what was built (the seven parts, Ontology only if enabled, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
 - how to start: open the folder in Claude Code or the desktop app, accept the trust prompt (this lets the hooks run), say who you are;
 - the open `[[ASK]]` questions, grouped by who can answer them;
 - a time-boxed first week: run one real piece of work through it, run the evals before the first internal review, do the weekly 20-minute check on Friday, log every miss in the failure register (and give it an eval case);

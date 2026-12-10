@@ -55,23 +55,28 @@ def svg(w: int, h: int, title: str, desc: str, style: str, body: str) -> str:
             f'<style>\n  {font_face()}{PALETTE}{style}</style>\n<rect class="bg" width="{w}" height="{h}" rx="16"/>\n{body}\n</svg>\n')
 
 
-# ------------------------------------------------------------------ hero: five parts on a ring
+# ------------------------------------------------------------------ hero: seven parts on a ring
+# Names and order follow the parts table in skills/harness-atelier/SKILL.md (an eval checks they match).
+PARTS = [("Rails", "what output stays inside"), ("Memory", "truth between sessions"),
+         ("Moves", "the workflow itself"), ("Checks", "sensors, then a judge"),
+         ("Loop", "every miss, a fix"), ("Loops", "work runs when due"),
+         ("Ontology", "every claim traceable")]
+
+
 def hero() -> str:
     import math
-    cx, cy, r = 820, 220, 130
-    parts = [("Rails", "what output stays inside"), ("Memory", "truth between sessions"),
-             ("Moves", "the workflow itself"), ("Checks", "sensors, then a judge"),
-             ("Loop", "every miss, a fix")]
-    period = 10.0
+    cx, cy, r = 840, 222, 136
+    parts = PARTS
+    period = 14.0
     nodes = []
     for i, (name, sub) in enumerate(parts):
         a = -math.pi / 2 + i * 2 * math.pi / len(parts)
         x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        lx = x + (24 if math.cos(a) > 0.2 else -24 if math.cos(a) < -0.2 else 0)
+        lx = x + (30 if math.cos(a) > 0.2 else -30 if math.cos(a) < -0.2 else 0)
         anchor = "start" if math.cos(a) > 0.2 else "end" if math.cos(a) < -0.2 else "middle"
         ly = y - 46 if math.sin(a) < -0.5 else y + 44 if math.sin(a) > 0.5 else y + 6
         if anchor != "middle":
-            ly = y - 4
+            ly = y - 2  # beside the dot, centred on it, so bottom labels never touch the ring
         delay = i * period / len(parts)
         nodes.append(
             f'<g class="node" style="animation-delay:{delay:.2f}s">'
@@ -107,8 +112,9 @@ def hero() -> str:
 <g class="orbit"><circle cx="{cx}" cy="{cy - r}" r="6"/></g>
 {''.join(nodes)}
 """
-    return svg(1200, 440, "Harness Atelier: five parts of a design harness",
-               "A ring of five parts, Rails, Memory, Moves, Checks and Loop, with a marker travelling around it. "
+    names = [n for n, _ in parts]
+    return svg(1200, 440, "Harness Atelier: seven parts of a design harness",
+               f"A ring of seven parts, {', '.join(names[:-1])} and {names[-1]}, with a marker travelling around it. "
                "Each part lights up as the marker passes.", style, body)
 
 
@@ -297,8 +303,188 @@ def evals() -> str:
                "only at three passes out of three.", style, body)
 
 
+# ------------------------------------------------------------------ loops: two lanes, one rhythm
+def _box(x, y, w, h, name, subs, cls, delay):
+    out = [f'<g class="{cls}" style="animation-delay:{delay:.2f}s">'
+           f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" class="box" style="animation-delay:{delay:.2f}s"/>'
+           f'<text x="{x + 16}" y="{y + 30}" class="bname">{name}</text>']
+    for k, s in enumerate(subs):
+        out.append(f'<text x="{x + 16}" y="{y + 52 + k * 19}" class="bsub muted">{s}</text>')
+    return "".join(out) + "</g>"
+
+
+def loops() -> str:
+    period = 12.0
+    x0, w, gap, h = 56, 196, 27, 92
+    lanes = [
+        (150, "Orchestration loop", "runs the work", [
+            ("Task queue", ["every open task"]),
+            ("Route", ["person's work → a request", "the rest → a fresh worker"]),
+            ("Script checks", ["records, QA, journeys"]),
+            ("Separate judge", ["no tools, fresh context"]),
+            ("PR a person merges", ["the loop never merges"])]),
+        (356, "Meta-harness", "improves the harness itself", [
+            ("Score main", ["behaviour evals, as is"]),
+            ("Proposer", ["reads scores, failures", "and every earlier try"]),
+            ("One change", ["to the harness only;", "the eval set is off limits"]),
+            ("Keep only if better", ["more passes,", "no regression"]),
+            ("PR a person merges", ["otherwise discarded"])]),
+    ]
+    step = period / 2 / 5
+    body = []
+    for li, (y, title, sub, nodes) in enumerate(lanes):
+        base = li * period / 2  # the second lane starts half a period later: one rhythm, two lanes
+        body.append(f'<text x="{x0}" y="{y - 16}"><tspan class="lane">{title}</tspan>'
+                    f'<tspan dx="12" class="lsub muted">{sub}</tspan></text>')
+        for i, (name, subs) in enumerate(nodes):
+            x = x0 + i * (w + gap)
+            body.append(_box(x, y, w, h, name, subs, "node", base + i * step))
+            if i:
+                ax = x - gap
+                body.append(f'<path d="M{ax + 3} {y + h / 2} H{x - 4}" class="link"/>'
+                            f'<path d="M{x - 10} {y + h / 2 - 5} L{x - 4} {y + h / 2} L{x - 10} {y + h / 2 + 5}" class="head"/>')
+    # retry: judge back to route, under the lane
+    y1 = lanes[0][0] + h
+    xa, xb = x0 + 3 * (w + gap) + w / 2, x0 + 1 * (w + gap) + w / 2
+    body.append(f'<path d="M{xa} {y1 + 4} C{xa} {y1 + 52}, {xb} {y1 + 52}, {xb} {y1 + 8}" class="retry"/>'
+                f'<path d="M{xb - 6} {y1 + 16} L{xb} {y1 + 6} L{xb + 6} {y1 + 16}" class="rhead"/>'
+                f'<text x="{(xa + xb) / 2}" y="{y1 + 62}" text-anchor="middle" class="rtext">fails → retry with only the failure evidence</text>')
+    body.insert(0, f'<text x="{x0}" y="56" class="h">Two loops, one rhythm</text>'
+                f'<text x="{x0}" y="80" class="lsub muted">The orchestration loop runs the work; the meta-harness improves the harness. Neither merges its own work.</text>')
+    body.append(f'<text x="{x0}" y="506" class="due">Both run only when due:</text>'
+                f'<text x="{x0 + 196}" y="506" class="duesub muted">someone asks · 2 working days before a review · once a week otherwise. Each run costs real usage.</text>')
+    style = f"""
+  .h {{ font-size:22px; font-weight:700; }}
+  .lane {{ font-size:20px; font-weight:700; fill:var(--ink); }}
+  .lsub {{ font-size:15px; fill:var(--muted); }}
+  .box {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; animation: lit {period}s ease-in-out infinite backwards; }}
+  .bname {{ font-size:17px; font-weight:700; }}
+  .bsub {{ font-size:14px; }}
+  .link {{ fill:none; stroke:var(--muted); stroke-width:2; }}
+  .head {{ fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .retry {{ fill:none; stroke:var(--warn); stroke-width:2; stroke-dasharray:6 8; animation: flow 6s linear infinite; }}
+  .rhead {{ fill:none; stroke:var(--warn); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .rtext {{ font-size:14px; font-weight:600; fill:var(--warn); }}
+  .due {{ font-size:16px; font-weight:700; }}
+  .duesub {{ font-size:15px; }}
+  @keyframes flow {{ to {{ stroke-dashoffset:-56; }} }}
+  @keyframes lit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 4% {{ fill:var(--accent-soft); stroke:var(--accent); }}
+    16% {{ fill:var(--accent-soft); stroke:var(--accent); }} 24% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
+"""
+    return svg(1200, 540, "Loops: the orchestration loop and the meta-harness",
+               "Two lanes that light up in one rhythm. The orchestration loop takes every open task, routes a person's work "
+               "to a request and the rest to a fresh worker, checks the result with scripts and a separate judge, retries "
+               "with only the failure evidence, and opens a pull request a person merges. The meta-harness scores main, "
+               "has a proposer make one harness change, keeps it only if the evals pass more often with no regression, and "
+               "opens a pull request. Both run only when due: on request, two working days before a review, or weekly.",
+               style, "\n".join(body))
+
+
+# ------------------------------------------------------------------ ontology: gates, graph, learning loop
+def ontology() -> str:
+    period = 12.0
+    pre, post = 236, 456
+    lanes = [(146, pre, "fail"), (196, 600, "ok"), (246, pre, "fail")]
+    items = "".join(
+        f'<rect x="80" y="{y - 9}" width="18" height="18" rx="4" class="item {k}" '
+        f'style="animation-name:wr{i};animation-delay:{i * 0.5:.2f}s;transform:translateX({stop - 80 - (30 if k == "fail" else 0)}px)"/>'
+        for i, (y, stop, k) in enumerate(lanes))
+    keys = "".join(
+        f"  @keyframes wr{i} {{ 0% {{ transform:translateX(0); opacity:0; }} 6% {{ opacity:1; }} "
+        f"45% {{ transform:translateX({stop - 80 - (30 if k == 'fail' else 0)}px); opacity:1; }} "
+        f"75% {{ transform:translateX({stop - 80 - (30 if k == 'fail' else 0)}px); opacity:{1 if k == 'ok' else .35}; }} "
+        f"100% {{ transform:translateX({stop - 80 - (30 if k == 'fail' else 0)}px); opacity:0; }} }}\n"
+        for i, (y, stop, k) in enumerate(lanes))
+    gates = "".join(
+        f'<rect x="{x}" y="118" width="14" height="156" rx="7" class="bar"/>'
+        f'<text x="{x + 7}" y="300" text-anchor="middle" class="gname">{n}</text>'
+        f'<text x="{x + 7}" y="320" text-anchor="middle" class="gsub muted">{s}</text>'
+        for x, n, s in ((pre, "Pre-gate", "shape + policy"), (post, "Post-gate", "provenance + ledger")))
+    blocks = "".join(
+        f'<rect x="56" y="{y}" width="500" height="56" rx="10" class="blk"/>'
+        f'<text x="72" y="{y + 24}" class="btitle">Blocked: {t}</text>'
+        f'<text x="72" y="{y + 44}" class="bhint">fix hint: {h}</text>'
+        for y, t, h in ((350, "a high-confidence claim with no evidence", "cite an evidence row whose source resolves"),
+                        (416, "a sensitive field with no classification", "tag it from the pack, with its restrictions")))
+    gx, gy = 640, 150
+    graph = [  # (row, left, edge, right, tag)
+        ("Claim", "supportedBy", "Evidence", "means: observation"),
+        ("Decision", "explainedBy", "Rationale", "a person's words"),
+        ("Point of view", "ownedBy", "Person", "a named person, never Claude")]
+    g = [f'<text x="{gx}" y="{gy - 14}" class="h2">The graph: every link has a source</text>']
+    for r, (a, e, b, tag) in enumerate(graph):
+        y = gy + 12 + r * 92
+        d = 5.5 + r * 0.6
+        g.append(f'<rect x="{gx}" y="{y}" width="168" height="44" rx="22" class="gnode"/>'
+                 f'<text x="{gx + 84}" y="{y + 28}" text-anchor="middle" class="gtext">{a}</text>'
+                 f'<path d="M{gx + 172} {y + 22} H{gx + 330}" class="edge" style="animation-delay:{d:.2f}s"/>'
+                 f'<path d="M{gx + 322} {y + 16} L{gx + 330} {y + 22} L{gx + 322} {y + 28}" class="ehead"/>'
+                 f'<text x="{gx + 251}" y="{y + 14}" text-anchor="middle" class="elabel">{e}</text>'
+                 f'<rect x="{gx + 336}" y="{y}" width="168" height="44" rx="22" class="gnode"/>'
+                 f'<text x="{gx + 420}" y="{y + 28}" text-anchor="middle" class="gtext">{b}</text>'
+                 f'<text x="{gx + 420}" y="{y + 64}" text-anchor="middle" class="gtag">{tag}</text>')
+    steps = [("A problem is resolved", 56, 230), ("It becomes a learning", 316, 230), ("prevents", 600, 140),
+             ("foresees", 764, 140), ("auto-resolves", 928, 160)]
+    lp = ['<text x="56" y="514" class="h2">The learning loop</text>'
+          '<text x="236" y="514" class="lsub muted">a person confirms each learning before it acts</text>']
+    for i, (t, x, w) in enumerate(steps):
+        d = i * 0.9
+        lp.append(f'<rect x="{x}" y="532" width="{w}" height="40" rx="20" class="chip" style="animation-delay:{d:.2f}s"/>'
+                  f'<text x="{x + w / 2}" y="558" text-anchor="middle" class="ctext">{t}</text>')
+        if i in (0, 1):
+            nx = steps[i + 1][1]
+            lp.append(f'<path d="M{x + w + 6} 552 H{nx - 8}" class="link"/>'
+                      f'<path d="M{nx - 14} 547 L{nx - 8} 552 L{nx - 14} 557" class="head"/>')
+    style = f"""
+  .h {{ font-size:22px; font-weight:700; }}
+  .h2 {{ font-size:18px; font-weight:700; }}
+  .sub {{ font-size:15px; }}
+  .lsub {{ font-size:15px; }}
+  .bar {{ fill:var(--accent); opacity:.85; }}
+  .gname {{ font-size:18px; font-weight:700; }}
+  .gsub {{ font-size:14px; }}
+  .wlabel {{ font-size:15px; font-weight:600; }}
+  .item {{ animation-duration:{period}s; animation-iteration-count:infinite; animation-timing-function:cubic-bezier(.5,0,.3,1); animation-fill-mode:backwards; }}
+  .ok {{ fill:var(--ok); }} .fail {{ fill:var(--fail); }}
+  .blk {{ fill:var(--fail-soft); }}
+  .btitle {{ font-size:15px; font-weight:700; fill:var(--fail); }}
+  .bhint {{ font-size:14px; }}
+  .gnode {{ fill:var(--panel); stroke:var(--accent); stroke-width:2; }}
+  .gtext {{ font-size:16px; font-weight:700; }}
+  .gtag {{ font-size:14px; fill:var(--ok); font-weight:600; }}
+  .elabel {{ font-size:14px; fill:var(--accent); font-weight:600; }}
+  .edge {{ fill:none; stroke:var(--accent); stroke-width:2; animation: emph {period}s ease-in-out infinite; }}
+  .ehead {{ fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .link {{ fill:none; stroke:var(--muted); stroke-width:2; }}
+  .head {{ fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+  .chip {{ fill:var(--panel); stroke:var(--line); stroke-width:1.5; animation: lit {period}s ease-in-out infinite backwards; }}
+  .ctext {{ font-size:15px; font-weight:600; }}
+  @keyframes emph {{ 0% {{ stroke-width:2; }} 4% {{ stroke-width:5; }} 14% {{ stroke-width:2; }} 100% {{ stroke-width:2; }} }}
+  @keyframes lit {{ 0% {{ fill:var(--panel); stroke:var(--line); }} 5% {{ fill:var(--accent-soft); stroke:var(--accent); }}
+    30% {{ fill:var(--accent-soft); stroke:var(--accent); }} 40% {{ fill:var(--panel); stroke:var(--line); }} 100% {{ fill:var(--panel); stroke:var(--line); }} }}
+{keys}"""
+    body = f"""
+<text x="56" y="56" class="h">Ontology: every write is checked, then remembered</text>
+<text x="56" y="82" class="sub muted">Optional part, for regulated or traceability-heavy work. The records stay the truth; the graph is rebuilt from them.</text>
+<text x="56" y="128" class="wlabel muted">a write</text>
+{gates}
+{items}
+{blocks}
+{''.join(g)}
+{''.join(lp)}
+"""
+    return svg(1200, 600, "Ontology: gates on every write, a traceable graph, and a learning loop",
+               "A write passes a pre-gate that checks shape and policy: a high-confidence claim with no evidence and a "
+               "sensitive field with no classification are blocked, each with a fix hint. A clean write passes the post-gate, "
+               "which records its provenance in the graph and the ledger. In the graph a Claim is supportedBy Evidence tagged "
+               "with its means of knowledge, a Decision is explainedBy a Rationale, and a point of view is owned by a named "
+               "person. Below, the learning loop: a resolved problem becomes a learning that a person confirms, which then "
+               "prevents, foresees and auto-resolves repeats.", style, body)
+
+
 def main() -> None:
-    for name, fn in [("hero", hero), ("workflow", workflow), ("checks", checks), ("loop", loop), ("evals", evals)]:
+    for name, fn in [("hero", hero), ("workflow", workflow), ("checks", checks), ("loop", loop), ("evals", evals),
+                     ("loops", loops), ("ontology", ontology)]:
         (OUT / f"{name}.svg").write_text(fn(), encoding="utf-8")
         print(f"wrote docs/visuals/{name}.svg")
 

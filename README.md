@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/visuals/hero.svg" alt="Harness Atelier: a ring of five parts — Rails, Memory, Moves, Checks and Loop — with a marker travelling around it." width="100%">
+  <img src="docs/visuals/hero.svg" alt="Harness Atelier: a ring of seven parts (Rails, Memory, Moves, Checks, Loop, Loops and Ontology) with a marker travelling around it." width="100%">
 </p>
 
 <p align="center">
@@ -78,6 +78,8 @@ The skill takes several turns. It asks one question at a time and recommends an 
 | **Moves** | The workflow | Your stages, 8 workflow skills (`intake`, `gate`, `feedback-to-changes`, `system-update`, `synthesise`, `next-steps`, `handoff`, `handover`), an `evaluator` agent, plus a `reconciler` agent for teams who work in parallel |
 | **Checks** | Catch problems before a person reviews | `scripts/harness_check.py` (deterministic sensors), then the `gate` skill run by a separate evaluator |
 | **Loop** | Turn every miss into a permanent fix | `docs/evolution.md` (failure register, weekly and monthly rituals), the decisions log, a past-work index |
+| **Loops** | Run the work and improve the harness without a session open | an orchestration loop and a meta-harness, both run only when due (reference scripts in `assets/loops/`, adapted to the project) |
+| **Ontology** (optional) | Make every claim, decision and sensitive field traceable | a small typed graph built from the records, write-time gates, a context hook, points of view, a ledger and learnings (`scripts/ontology/`, three hooks; switched on with `"ontology": true`) |
 
 <details>
 <summary>Generated folder tree</summary>
@@ -135,6 +137,22 @@ The `evals` skill keeps the cases fitted to the project: every logged miss and e
 <p align="center">
   <img src="docs/visuals/loop.svg" alt="A miss becomes a fix, not a reminder: repeated comments become rules, repeated one-off UI becomes components, greppable problems become sensors, and a rule that stops holding becomes an eval case." width="100%">
 </p>
+
+### Loops: work runs when it's due
+
+<p align="center">
+  <img src="docs/visuals/loops.svg" alt="Two lanes in one rhythm. Orchestration loop: task queue, route (a person's work becomes a request, the rest goes to a fresh worker), script checks, a separate judge, and a pull request a person merges; a failed check retries with only the failure evidence. Meta-harness: score main, a proposer makes one change, keep it only if the evals improve with no regression, and a pull request a person merges. Both run only when due: on request, two working days before a review, or weekly." width="100%">
+</p>
+
+The **orchestration loop** works through the open tasks: a person's work becomes a request to them, the rest goes to a fresh worker, a script and a separate judge check the result, and a failure is retried with only its evidence. The **meta-harness** improves the harness itself: one change per run, kept only if the behaviour evals pass more often with nothing getting worse; the eval set is off limits to it. Neither merges its own work. Both run only when due, because every run costs real usage. Details: [`references/loops.md`](skills/harness-atelier/references/loops.md).
+
+### Ontology: every write is checked, then remembered
+
+<p align="center">
+  <img src="docs/visuals/ontology.svg" alt="A write passes a pre-gate (shape and policy) that blocks a high-confidence claim with no evidence and a sensitive field with no classification, each with a fix hint; a clean write passes the post-gate, which records provenance in the graph and the ledger. In the graph a Claim is supportedBy Evidence tagged with its means of knowledge, a Decision is explainedBy a Rationale, and a point of view is owned by a named person. A resolved problem becomes a learning a person confirms, which then prevents, foresees and auto-resolves repeats." width="100%">
+</p>
+
+An optional part for regulated or traceability-heavy work. It reads the records into a small typed graph, checks every write before it lands (an unevidenced claim, an unclassified sensitive field, a recommendation resting only on unproven claims), records where each fact came from, and brings the matching evidence and decisions into each prompt, labelled as data. Evidence carries its means of knowledge (observed, the authority's own word, inference, comparison, reported), so a high-confidence claim has to rest on the strong kinds. Details: [`references/ontology.md`](skills/harness-atelier/references/ontology.md).
 
 ### A glance at the dashboard
 
