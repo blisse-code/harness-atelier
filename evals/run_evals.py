@@ -14,6 +14,7 @@ person; they are described in docs/EVALS.md.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -75,6 +76,8 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     code, txt = run([sys.executable, "-m", "unittest", "discover", "-s", "evals/tests"], cwd=broken)
     check(f"{tag}: generated evals catch a disabled guard", code != 0 and "A3" in txt, txt[-300:])
 
+    ontology_suite(tag, cfg, out)
+
     code, txt = run([sys.executable, SCAFFOLD, "--config", cfg_path, "--out", out])
     check(f"{tag}: re-running never overwrites", json.loads(txt)["written"] == 0)
 
@@ -118,6 +121,47 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
 
     if cfg.get("role") == "master":
         check(f"{tag}: project rows in a master warn", fired(out, "Work in the master", "warn"))
+
+
+def gate(root: Path, which: str, rel: str, **tool_input):
+    """Run an ontology hook with real hook JSON, as Claude Code would."""
+    data = {"session_id": "eval", "cwd": str(root), "tool_name": "Write" if "content" in tool_input else "Edit",
+            "tool_input": dict(file_path=str(root / rel), **tool_input)}
+    p = subprocess.run([sys.executable, str(root / ".claude" / "hooks" / f"ontology_{which}.py")], input=json.dumps(data),
+                       capture_output=True, text=True, timeout=60, env=dict(os.environ, CLAUDE_PROJECT_DIR=str(root)))
+    return p.returncode, p.stdout + p.stderr
+
+
+def ontology_suite(tag: str, cfg: dict, out: Path) -> None:
+    """The Ontology part: present and wired only when enabled; its gates block real rule breaks and stay out of the way
+    when switched off."""
+    settings = (out / ".claude" / "settings.json").read_text()
+    if not cfg.get("ontology"):
+        check(f"{tag}: ontology part absent when not enabled", not (out / "scripts" / "ontology").exists() and "ontology_" not in settings)
+        return
+    hooks = json.loads(settings)["hooks"]
+    wired = all(any(f"test ! -f \"$CLAUDE_PROJECT_DIR/.claude/hooks/{s}\" ||" in h["command"] for e in hooks.get(ev, []) for h in e["hooks"])
+                for ev, s in (("UserPromptSubmit", "ontology_context.py"), ("PreToolUse", "ontology_pre.py"), ("PostToolUse", "ontology_post.py")))
+    check(f"{tag}: ontology hooks registered after the harness's own, guarded", wired and
+          "confidential_guard" in json.dumps(hooks["PreToolUse"][0]), settings[-300:])
+    code, txt = run([sys.executable, "scripts/ontology/cli.py", "check"], cwd=out)
+    check(f"{tag}: ontology check is clean on a fresh harness", code == 0 and "0 finding(s)" in txt, txt[-300:])
+    if "research" in (cfg.get("tracks") or []):
+        ins = out / "records" / "insights.md"
+        row = "| I-1 | People stop at the ID step. | 4 interviews | high | no |"
+        code, txt = gate(out, "pre", "records/insights.md", content=ins.read_text() + row + "\n")
+        check(f"{tag}: ontology gate blocks a high-confidence claim with no evidence (R-CORE-001)", code == 2 and "R-CORE-001" in txt, txt[-300:])
+    html = '<label for="national-id">National ID number</label><input id="national-id" name="national_id">\n'
+    code, txt = gate(out, "pre", "work/prototypes/p/form.html", content=html)
+    check(f"{tag}: ontology gate blocks an unclassified sensitive field (R-CORE-004)", code == 2 and "R-CORE-004" in txt, txt[-300:])
+    sw = out / ".harness" / "ontology.json"
+    on = sw.read_text()
+    sw.write_text(on.replace('"enabled": true', '"enabled": false'))
+    code, txt = gate(out, "pre", "work/prototypes/p/form.html", content=html)
+    check(f"{tag}: ontology switched off is a no-op", code == 0 and not txt, txt[-300:])
+    sw.write_text(on)
+    for p in (out / ".harness" / "ledger.jsonl", out / ".harness" / ".cache"):  # leave the copy as generated
+        shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink() if p.exists() else None
 
 
 def repo_hygiene(tmp: Path) -> None:

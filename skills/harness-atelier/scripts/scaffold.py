@@ -27,6 +27,13 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL_DIR / "assets" / "harness-template"
+ONTOLOGY = SKILL_DIR / "assets" / "ontology"  # the optional seventh part, copied when the config enables it
+
+ONTOLOGY_HOOKS = {  # added after the harness's own hooks; the guard keeps a session working if the files are removed
+    "UserPromptSubmit": (None, "ontology_context.py"),
+    "PreToolUse": ("Write|Edit|MultiEdit", "ontology_pre.py"),
+    "PostToolUse": ("Write|Edit|MultiEdit", "ontology_post.py"),
+}
 
 CONTEXT_LABEL = {
     "agency": "Agency / studio (many clients, a team, a client approval gate)",
@@ -53,7 +60,7 @@ def md_table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
-def build_schema(tracks: list[str]) -> dict:
+def build_schema(tracks: list[str], ontology: bool = False) -> dict:
     recs = {
         "tasks": {"path": "records/tasks.md", "id_column": "ID",
                   "columns": ["ID", "Task", "Owner", "Stage", "Status", "Due", "Source"],
@@ -80,7 +87,27 @@ def build_schema(tracks: list[str]) -> dict:
         recs["insights"] = {"path": "records/insights.md", "id_column": "ID",
                             "columns": ["ID", "Insight", "Evidence", "Confidence", "In ux-context"],
                             "status_column": "Confidence", "statuses": ["high", "medium", "low"]}
+        if ontology:  # a point of view is held on a person's judgement, not evidence (references/ontology.md)
+            recs["insights"]["statuses"].append("pov")
+            recs["evidence"] = {"path": "records/evidence.md", "id_column": "ID",
+                                "columns": ["ID", "Evidence", "Source", "Type", "Captured", "Notes"]}
     return {"version": 1, "records": recs}
+
+
+def ontology_on(cfg: dict) -> bool:
+    return bool(cfg.get("ontology"))
+
+
+def add_ontology_hooks(settings_text: str) -> str:
+    settings = json.loads(settings_text)
+    hooks = settings.setdefault("hooks", {})
+    for event, (matcher, script) in ONTOLOGY_HOOKS.items():
+        path = f'"$CLAUDE_PROJECT_DIR/.claude/hooks/{script}"'
+        entry = {"hooks": [{"type": "command", "command": f"test ! -f {path} || python3 {path}", "timeout": 30}]}
+        if matcher:
+            entry = {"matcher": matcher, **entry}
+        hooks.setdefault(event, []).append(entry)
+    return json.dumps(settings, indent=2) + "\n"
 
 
 def variables(cfg: dict) -> dict:
@@ -129,6 +156,10 @@ def variables(cfg: dict) -> dict:
                  "hook blocks commits. Never work around either. If a term is wrong, the owner edits the list.")
     if design:
         rails.append("- **System speed:** " + SPEED_GUIDANCE.get(ds.get("speed") or "new"))
+    if ontology_on(cfg):
+        rails.append("- **Ontology gates:** hooks check every claim, evidence row, decision and prototype field as it is "
+                     "written (rules R-CORE-001 to 007, `docs/ontology.md`). A block names the rule, what was found and the fix: "
+                     "fix the write, don't work around the gate. Off in one edit: `.harness/ontology.json`.")
     moves = [("A new brief, request or project arrives", "`intake`"),
              ("Feedback arrives (meeting, email, comments)", "`feedback-to-changes`"),
              ("Work is ready for someone to review", "`gate` (runs the sensors, then the `evaluator` agent)")]
@@ -214,8 +245,7 @@ def parallel_team(cfg: dict) -> bool:
 
 def include(rel: str, cfg: dict) -> bool:
     tracks = cfg.get("tracks") or []
-    team = cfg.get("team") or []
-    if rel.startswith(("work/research/", "records/insights.md", ".claude/skills/synthesise/")):
+    if rel.startswith(("work/research/", "records/insights.md", "records/evidence.md", ".claude/skills/synthesise/")):
         return "research" in tracks
     if rel.startswith(("work/design/", "work/prototypes/", "system/", ".claude/skills/system-update/")):
         return "design" in tracks
@@ -249,10 +279,13 @@ def main() -> int:
 
     v = variables(cfg)
     written, kept, skipped = [], [], []
-    for src in sorted(TEMPLATE.rglob("*")):
+    sources = [(TEMPLATE, p) for p in sorted(TEMPLATE.rglob("*"))]
+    if ontology_on(cfg):
+        sources += [(ONTOLOGY, p) for p in sorted(ONTOLOGY.rglob("*"))]
+    for base, src in sources:
         if src.is_dir() or "__pycache__" in src.parts:
             continue
-        rel = str(src.relative_to(TEMPLATE))
+        rel = str(src.relative_to(base))
         if rel.endswith(".tmpl"):
             rel = rel[:-5]
         if not include(rel, cfg):
@@ -272,7 +305,7 @@ def main() -> int:
             shutil.copy2(src, dst)
 
     generated = {
-        ".harness/schema.json": json.dumps(build_schema(cfg.get("tracks") or []), indent=2) + "\n",
+        ".harness/schema.json": json.dumps(build_schema(cfg.get("tracks") or [], ontology_on(cfg)), indent=2) + "\n",
         "harness.config.json": json.dumps({k: val for k, val in cfg.items()
                                            if k not in ("confidential_terms", "confidential_terms_local")}, indent=2) + "\n",
         ".harness/confidential.txt": (
@@ -298,8 +331,12 @@ def main() -> int:
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(text, encoding="utf-8")
 
+    if ontology_on(cfg) and ".claude/settings.json" in written and not a.dry_run:
+        sp = out / ".claude" / "settings.json"  # written this run, so adding to it never touches a person's file
+        sp.write_text(add_ontology_hooks(sp.read_text(encoding="utf-8")), encoding="utf-8")
+
     if not a.dry_run:
-        for p in list((out / "scripts").glob("*")) + list((out / ".claude" / "hooks").glob("*")):
+        for p in list((out / "scripts").rglob("*")) + list((out / ".claude" / "hooks").glob("*")):
             if p.suffix in {".py", ".sh"}:
                 p.chmod(0o755)
 
@@ -309,9 +346,11 @@ def main() -> int:
             p = out / rel
             if p.suffix in {".md", ".json", ".html"}:
                 leftover += [f"{rel}: {m}" for m in re.findall(r"\{\{[A-Z_]+\}\}", p.read_text(encoding="utf-8"))]
-    print(json.dumps({"out": str(out), "written": len(written), "kept_existing": kept,
-                      "skipped_by_config": skipped, "unrendered_variables": leftover,
-                      "dry_run": a.dry_run}, indent=2))
+    report = {"out": str(out), "written": len(written), "kept_existing": kept,
+              "skipped_by_config": skipped, "unrendered_variables": leftover, "dry_run": a.dry_run}
+    if ontology_on(cfg) and ".claude/settings.json" in kept:
+        report["ontology_hooks"] = "not added: .claude/settings.json already existed; add the three entries by hand (references/ontology.md)"
+    print(json.dumps(report, indent=2))
     return 1 if leftover else 0
 
 

@@ -107,5 +107,6 @@
   "standards": [
     "WCAG 2.2 AA",
     "Client brand guidelines v3"
-  ]
+  ],
+  "ontology": true
 }

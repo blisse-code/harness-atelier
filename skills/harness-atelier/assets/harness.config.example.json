@@ -1,5 +1,5 @@
 {
-  "_comment": "Filled in from the interview (references/interview.md). Every field left null or empty becomes a visible [[ASK: ...]] marker instead of a guess. role: 'project' (one client or product) or 'master' (a clean starting point you copy per project). confidential_terms are committed with the harness; confidential_terms_local (other clients' names, your rates) stay on this machine only. autonomy: propose | per-item | act-and-report. parallel_work: set true/false to override whether the reconciler agent is included.",
+  "_comment": "Filled in from the interview (references/interview.md). Every field left null or empty becomes a visible [[ASK: ...]] marker instead of a guess. role: 'project' (one client or product) or 'master' (a clean starting point you copy per project). confidential_terms are committed with the harness; confidential_terms_local (other clients' names, your rates) stay on this machine only. autonomy: propose | per-item | act-and-report. parallel_work: set true/false to override whether the reconciler agent is included. ontology: true adds the Ontology part (claim/evidence/decision gates, sensitive-field classification, learnings); recommended for regulated or traceability-heavy work.",
   "harness_name": "Northlight Studio Harness",
   "owner": "Priya (Design Lead)",
   "context": "agency",
@@ -108,5 +108,6 @@
     "WCAG 2.2 AA",
     "Client brand guidelines v3"
   ],
-  "eval_schedule": "With each gate run; otherwise once a working day; always before an internal review"
+  "eval_schedule": "With each gate run; otherwise once a working day; always before an internal review",
+  "ontology": true
 }

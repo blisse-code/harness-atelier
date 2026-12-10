@@ -282,6 +282,26 @@ def check_tokens() -> None:
 
 
 # ---------------------------------------------------------------- report
+def check_ontology() -> None:
+    """Only when the Ontology part is installed and on: the ledger is still append-only, and active learnings'
+    foresight patterns that match a file now."""
+    if not (R.ROOT / "scripts" / "ontology" / "gate.py").exists():
+        return
+    sys.path.insert(0, str(R.ROOT / "scripts" / "ontology"))
+    try:
+        import common as OC
+        import gate as OG
+        import learnings as OL
+        if not OC.config(str(R.ROOT))["enabled"]:
+            return
+        for w in OG.verify_ledger(str(R.ROOT)):
+            add("Ledger", "warn", w, "Restore .harness/ledger.jsonl from git; never edit earlier lines.")
+        for a in OL.foresight_alerts(str(R.ROOT)):
+            add("Seen before", "warn", f"{a['file']}: {a['message']} ({a['learning']})", a["fix"])
+    except Exception as e:  # a bug here must never hide the other sensors
+        add("Ontology", "warn", f"ontology checks did not run: {e}", "Run python3 scripts/ontology/cli.py check to see why.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
@@ -301,6 +321,7 @@ def main() -> int:
         check_flow(data, config)
         check_master(data, config)
         check_handover_freshness(data)
+        check_ontology()
         if not args.quick:
             check_seeds_and_asks(config)
             check_tokens()

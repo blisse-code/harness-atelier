@@ -1,0 +1,63 @@
+{
+ "@context": "../../core/context.jsonld",
+ "restrictions": [
+  {
+   "@id": "restriction:mask-on-display",
+   "@type": "Restriction",
+   "label": "mask-on-display",
+   "requiresDisplay": "rule:display-masked",
+   "requiresInstruction": "rule:build-mask"
+  },
+  {
+   "@id": "restriction:no-autofill-from-cache",
+   "@type": "Restriction",
+   "label": "no-autofill-from-cache",
+   "requiresInstruction": "rule:build-no-autofill"
+  },
+  {
+   "@id": "restriction:consent-required",
+   "@type": "Restriction",
+   "label": "consent-required",
+   "triggersError": "rule:error-consent",
+   "requiresInstruction": "rule:build-consent"
+  },
+  {
+   "@id": "restriction:retention-limit",
+   "@type": "Restriction",
+   "label": "retention-limit",
+   "requiresInstruction": "rule:build-retention"
+  }
+ ],
+ "rules": [
+  {
+   "@id": "rule:display-masked",
+   "@type": "DisplayRule",
+   "text": "After entry, show only the last 4 characters (e.g. ••••••1234); offer a reveal control for the owner only."
+  },
+  {
+   "@id": "rule:build-mask",
+   "@type": "BuildInstruction",
+   "text": "Mask the value in every read-only view, summary and confirmation; never log it in clear text."
+  },
+  {
+   "@id": "rule:build-no-autofill",
+   "@type": "BuildInstruction",
+   "text": "Set autocomplete=\"off\" and don't restore the value from browser or app cache."
+  },
+  {
+   "@id": "rule:error-consent",
+   "@type": "ErrorRule",
+   "text": "If consent isn't given, block submission with: \"We need your consent to use this information.\""
+  },
+  {
+   "@id": "rule:build-consent",
+   "@type": "BuildInstruction",
+   "text": "Record consent (who, when, which notice version) before the value is stored."
+  },
+  {
+   "@id": "rule:build-retention",
+   "@type": "BuildInstruction",
+   "text": "State how long the value is kept and delete it after; the hand-off spec names the period."
+  }
+ ]
+}

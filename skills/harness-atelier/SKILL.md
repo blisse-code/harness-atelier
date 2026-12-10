@@ -9,7 +9,7 @@ A harness is everything around the model that makes it reliable for one kind of 
 
 This skill builds that harness for one designer or team, fitted to how they really work, and leaves a system that runs: files, hooks, checks and a dashboard, verified before you call it done.
 
-## What gets built: six parts
+## What gets built: seven parts
 
 | Part | Job | Generated as |
 |---|---|---|
@@ -19,6 +19,7 @@ This skill builds that harness for one designer or team, fitted to how they real
 | **Checks** | Catch problems before a person reviews, and prove the harness itself still works | deterministic sensors (`scripts/harness_check.py`), a gate run by a separate evaluator, and evals of the harness (`evals/`, the `evals` skill): script tests, behaviour cases run in a throwaway copy, seeded-gate and flow checks |
 | **Loop** | Turn every miss into a permanent fix | `docs/evolution.md` (failure register, rituals), decisions log, past-work index; every logged miss also becomes an eval case |
 | **Loops** | Run the work and improve the harness without a session open | an orchestration loop (every open task routed: person's work → a request; the rest → fresh worker, independent checks and judge, retry on evidence, PR a person merges) and a meta-harness (one harness change per run, kept only if the behaviour evals score better with no regression; slips mined into draft eval cases the lead approves). Both run only when due (a request, 2 working days before a review, or weekly), because each run costs real usage. See `references/loops.md` |
+| **Ontology** (optional; recommended for regulated or traceability-heavy work) | Make every claim, decision and sensitive field traceable, and turn resolved problems into checks | a small typed graph built from the records (standard library, SQLite), three hooks: gates that block an unevidenced claim or an unclassified sensitive field before it is written, and a context hook that brings the related evidence and decisions into each prompt; owned points of view, reasoning capture, an append-only ledger, learnings that prevent, foresee or fix repeats and travel from a master to new projects. Copied when the config sets `"ontology": true`. See `references/ontology.md` |
 
 Name these precisely when you hand over: the **harness** is what the person built; the **orchestration loop** runs their work; the **meta-harness** improves the harness itself. Don't call a harness or a retry loop a meta-harness (`references/loops.md`).
 
@@ -87,8 +88,9 @@ The scaffold gives structure; this phase gives it their substance. Detail for ea
 4. **Stages without a skill:** if a stage is distinctive (a workshop, a mystery-shopping audit, a design-QA pass), write a small skill for it using the pattern in `references/components.md`. Keep each one short: steps, the files it writes, what done means.
 5. **Tools:** adapt the skills to the person's real tools (Figma via MCP, Drive, Notion, a code repo) and list the connections each role needs in `docs/onboarding.md`. If a tool isn't connected in their setup, the skill should stop and say so, never fake the step.
 6. **Confidentiality:** confirm what must never leak is listed. This project's own terms go in `.harness/confidential.txt` (committed, so every teammate's guard checks them). Terms that must not travel with the repo (other clients' names, the person's rates) go in `.harness/confidential.local.txt` (gitignored; it must be recreated on each machine, so say so in onboarding). An empty list is a gap to raise, not a default. Keep regex patterns narrow: a currency pattern in a fintech project would block every price in a prototype.
-7. **Mould the evals.** Turn each known failure and each rule the person stressed into an eval case (`evals/cases.project.json`, see `references/components.md` §7), both sides for scope edges. This is what lets the harness prove, after every later change, that it still does what they asked.
-8. **Clear seeds you filled; delete seed files for steps they don't use.** In a **master**, leave the per-project seeds in `context/` and `system/` in place: they are meant to be filled in each copy, and the checker and verifier know that. Keep `CLAUDE.md` under ~120 lines; move detail into `docs/`.
+7. **Ontology (if enabled):** confirm `.harness/ontology.json` is on and the three hooks are in `.claude/settings.json` (the scaffold adds them only to a settings file it wrote; otherwise add them by hand, `references/ontology.md`). If the project already has insights citing files, run `python3 scripts/ontology/cli.py migrate-evidence`, have a person fix what doesn't resolve, then `--apply`. Make a project pack (`cli.py new-pack <name>`) with the fields its prototypes show and the regulation that governs them. Run `cli.py check` and count false alarms per rule before leaving anything on `block`. In a master, put collected generic learnings in `learnings/generic-export.jsonl` so every project copied from it starts with them active.
+8. **Mould the evals.** Turn each known failure and each rule the person stressed into an eval case (`evals/cases.project.json`, see `references/components.md` §7), both sides for scope edges. This is what lets the harness prove, after every later change, that it still does what they asked.
+9. **Clear seeds you filled; delete seed files for steps they don't use.** In a **master**, leave the per-project seeds in `context/` and `system/` in place: they are meant to be filled in each copy, and the checker and verifier know that. Keep `CLAUDE.md` under ~120 lines; move detail into `docs/`.
 
 ### Phase 5: Verify
 
@@ -103,7 +105,7 @@ The scaffold gives structure; this phase gives it their substance. Detail for ea
 ### Phase 6: Hand over
 
 Keep it short:
-- what was built (the six parts, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
+- what was built (the six parts, plus Ontology if enabled, one line each) and where; point them to the dashboard's animated **How this harness works** section, which shows the pipeline and the check loop with live numbers;
 - how to start: open the folder in Claude Code or the desktop app, accept the trust prompt (this lets the hooks run), say who you are;
 - the open `[[ASK]]` questions, grouped by who can answer them;
 - a time-boxed first week: run one real piece of work through it, run the evals before the first internal review, do the weekly 20-minute check on Friday, log every miss in the failure register (and give it an eval case);
@@ -132,5 +134,7 @@ Context rules land in the generated `CLAUDE.md` automatically from `references/c
 - `references/components.md`: how to tailor each generated file, write a stage skill, add a sensor or a record.
 - `references/loops.md`: orchestration loop and meta-harness: terms with sources, the designs that held up, the pitfalls met live, usage cost and when to run.
 - `assets/loops/`: reference scripts and tests for both loops.
+- `references/ontology.md`: the Ontology part: what it is, tiers and why Tier A, rules R-CORE-001..007, points of view, reasoning capture, the learning loop and master inheritance, pitfalls from the pilot.
+- `assets/ontology/`: the Ontology part the scaffold copies when enabled: `ontologies/` (core and a starter pack), `scripts/ontology/`, three hooks, `.harness/ontology.json`, `records/evidence.md`, `learnings/README.md`, `docs/ontology.md` and `evals/tests/test_ontology.py`.
 - `references/lessons.md`: failure modes found while building and running real harnesses, and the fix each needed.
 - `references/contexts/*.rules.md`: per-context rules inserted into `CLAUDE.md`.

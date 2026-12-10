@@ -8,5 +8,6 @@
       "name": "A",
       "role": "researcher"
     }
-  ]
+  ],
+  "ontology": true
 }
