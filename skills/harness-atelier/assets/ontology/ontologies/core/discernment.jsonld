@@ -138,7 +138,7 @@
     {
       "@id": "pramana:shabda-primary",
       "label": "Shabda, primary (testimony of the authority)",
-      "means": "The authority on this fact says so: a statute or regulator, the client's own spec, a person speaking about their own experience.",
+      "means": "The authority on this fact says so: a statute or regulator, the client's own spec, a person speaking about their own experience. The speaker must own the fact: a stakeholder describing what users do is not the authority on users.",
       "weight": 0.8,
       "type_terms": [
         "client document",
@@ -156,7 +156,24 @@
         "interview",
         "survey",
         "workshop"
-      ]
+      ],
+      "ownership": {
+        "downgrade_to": "pramana:shabda-secondary",
+        "others_terms": [
+          "about:others",
+          "stakeholder",
+          "on behalf of",
+          "speaking for",
+          "proxy",
+          "second-hand",
+          "secondhand",
+          "about users",
+          "about customers"
+        ],
+        "own_terms": [
+          "about:own"
+        ]
+      }
     },
     {
       "@id": "pramana:anumana",

@@ -68,6 +68,25 @@ class Pramana(Base):
         self.assertEqual(discernment.pramana_of({"type": "Research file", "notes": "pramana:anumana"}, "", self.scheme)[0], "pramana:anumana")
         self.assertEqual(discernment.pramana_of({"type": "Research file"}, "", self.scheme)[1], self.scheme["unknown_weight"])
 
+    def test_testimony_counts_as_primary_only_from_the_owner_of_the_fact(self):
+        own = discernment.pramana_of({"type": "Primary source: interview", "notes": "about:own"}, "", self.scheme)
+        other = discernment.pramana_of({"type": "Primary source: interview", "notes": "about:others"}, "", self.scheme)
+        stake = discernment.pramana_of({"type": "Primary source: stakeholder interview"}, "", self.scheme)
+        tagged = discernment.pramana_of({"type": "Workshop", "notes": "pramana:shabda-primary; about:others"}, "", self.scheme)
+        self.assertEqual(own, ("pramana:shabda-primary", 0.8))
+        self.assertEqual([x[1] for x in (other, stake, tagged)], [0.5, 0.5, 0.5])
+        legacy = dict(self.scheme, pramanas=[{k: v for k, v in p.items() if k != "ownership"} for p in self.scheme["pramanas"]])
+        self.assertEqual(discernment.pramana_of({"type": "Primary source: stakeholder interview"}, "", legacy)[1], 0.8)  # 1.0 scheme
+
+    def test_high_claim_on_a_stakeholder_about_users_warns(self):
+        self.write(common.EVIDENCE, EV_HEAD + "| E-9 | Lead says users skip the tour | work/research/obs.md | Primary source: stakeholder interview | 2027-01-05 | about:others |\n")
+        ctx = policy.Context.from_files(self.root)
+        claim = {"props": {"id": "I-9", "insight": "Users skip the tour.", "evidence": "E-9", "confidence": "high"},
+                 "source_uri": "records/insights.md#I-9", "type": "Claim"}
+        v = discernment.r008(self.root, self.onto, claim, ctx, self.scheme)
+        self.assertEqual(len(v), 1)
+        self.assertIn("shabda-secondary", v[0]["found"])
+
     def test_brief_never_reads_as_observation(self):
         self.assertEqual(discernment.pramana_of({"type": "Research brief: observation plan"}, "", self.scheme)[0], "pramana:none")
 

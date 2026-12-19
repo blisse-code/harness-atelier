@@ -30,8 +30,29 @@ def load(root):
 
 def pramana_of(ev, method="", scheme=None):
     """(pramana id, weight) for one evidence row: an explicit 'pramana:<id>' tag in Type or Notes wins, then the Type
-    wording, then the citing claim's Method; otherwise unknown (scheme's unknown_weight)."""
-    scheme = scheme or {}
+    wording, then the citing claim's Method; otherwise unknown (scheme's unknown_weight). Testimony counts as primary
+    only when the speaker owns the fact (see _owned)."""
+    pid, w = _pramana_of(ev, method, scheme or {})
+    return _owned(ev, pid, w, scheme or {})
+
+
+def _owned(ev, pid, w, scheme):
+    """A stakeholder speaking about users is testimony about others: primary drops to the scheme's downgrade
+    (secondary, 0.5). Marked in Type or Notes ('about:others', 'stakeholder', 'on behalf of'); 'about:own' keeps it.
+    A 1.0 scheme has no 'ownership' block, so nothing changes there."""
+    p = next((x for x in scheme.get("pramanas", []) if x["@id"] == pid), {})
+    own = p.get("ownership")
+    if not own:
+        return pid, w
+    text = ("%s %s" % (ev.get("type", ""), ev.get("notes", ""))).lower()
+    if any(t in text for t in own.get("own_terms", [])) or not any(re.search(r"\b%s\b" % re.escape(t), text)
+                                                                     for t in own.get("others_terms", [])):
+        return pid, w
+    to = next((x for x in scheme.get("pramanas", []) if x["@id"] == own.get("downgrade_to")), None)
+    return (to["@id"], to["weight"]) if to else (pid, w)
+
+
+def _pramana_of(ev, method, scheme):
     pr = scheme.get("pramanas", [])
     tag = re.search(r"pramana:([\w-]+)", "%s %s" % (ev.get("type", ""), ev.get("notes", "")))
     if tag:

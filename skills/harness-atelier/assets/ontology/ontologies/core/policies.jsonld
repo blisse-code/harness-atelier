@@ -62,8 +62,8 @@
       "@type": "odrl:Duty",
       "mode": "warn",
       "label": "High confidence on weak means of knowledge",
-      "expected": "A high-confidence Claim's strongest resolvable evidence has means-of-knowledge weight >= 0.8 (direct observation, or the authority on the fact), or at least 3 independent data points (n>=3) of weaker means; a plan or brief is never cited as evidence (ontologies/core/discernment.jsonld)",
-      "hint": "Cite an observed or primary source (set its Type in records/evidence.md, e.g. 'Observation: usability session' or 'Primary source: client spec'), corroborate to n>=3, or lower Confidence to medium. A research brief says what to look at, not what was found: cite the data file instead."
+      "expected": "A high-confidence Claim's strongest resolvable evidence has means-of-knowledge weight >= 0.8 (direct observation, or the authority on the fact, speaking about a fact they own), or at least 3 independent data points (n>=3) of weaker means; a plan or brief is never cited as evidence (ontologies/core/discernment.jsonld)",
+      "hint": "Cite an observed or primary source (set its Type in records/evidence.md, e.g. 'Observation: usability session' or 'Primary source: client spec'), corroborate to n>=3, or lower Confidence to medium. A research brief says what to look at, not what was found: cite the data file instead. Testimony counts as primary only when the speaker owns the fact: a stakeholder describing users is secondary (0.5) until users are observed or asked. Mark it in Notes with about:others or about:own."
     },
     {
       "@id": "R-CORE-009",
