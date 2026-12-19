@@ -107,6 +107,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     prune_suite(tag, out)
     sync_suite(tag, out, cfg)
     handover_suite(tag, out)
+    value_suite(tag, out, tmp)
 
     tasks = out / "records" / "tasks.md"
     tasks.write_text(tasks.read_text() + "| T1 | a | x | s | todo | 2099-01-01 | y |\n| T1 | b | x | s | todo | 2099-01-01 | y |\n")
@@ -171,6 +172,37 @@ def outcome_suite(tag: str, out: Path, ships_clean: str) -> None:
           and not fired(out, "Outcome reading overdue"))
     outs.write_text(head)
     ships.write_text(ships_clean)
+
+
+def value_suite(tag: str, out: Path, tmp: Path) -> None:
+    """G9: the export counts delivery from records and tokens from transcripts, once per message; spend stays blank
+    unless a person recorded it."""
+    gl, sh = out / "records" / "gate-log.md", out / "records" / "ships.md"
+    gl0, sh0 = gl.read_text(), sh.read_text()
+    gl.write_text(gl0 + "| 2027-01-10 | Deck | 0 fail | 1 fail | 1 | 0 | not ready |\n| 2027-01-12 | Deck | 0 fail | pass | 0 | 0 | ready |\n")
+    sh.write_text(sh0 + "| 2027-01-13 | Deck | v2 | Client | link | R1 | |\n")
+    tr = tmp / (tag + "-transcripts")
+    tr.mkdir(exist_ok=True)
+    msg = {"timestamp": "2027-01-11T10:00:00Z", "message": {"id": "m1", "usage": {"input_tokens": 100, "output_tokens": 40,
+           "cache_read_input_tokens": 5, "cache_creation_input_tokens": 10}}}
+    (tr / "s.jsonl").write_text(json.dumps(msg) + "\n" + json.dumps(msg) + "\n")  # streamed twice, counted once
+    code, txt = run([sys.executable, "scripts/export_value.py", "--transcripts", str(tr), "--out", ".harness/exports-test"], cwd=out)
+    data = json.loads((out / ".harness" / "exports-test" / "value.json").read_text())
+    jan = next((m for m in data["months"] if m["month"] == "2027-01"), {})
+    check(f"{tag}: export counts gate runs, fails and ships from records", code == 0 and (jan.get("gate_runs"), jan.get("gate_fails"), jan.get("ships")) == (2, 1, 1), txt)
+    check(f"{tag}: export counts tokens once per message", (jan.get("input_tokens"), jan.get("output_tokens"), jan.get("cache_read_tokens")) == (110, 40, 5))
+    check(f"{tag}: spend is blank when nobody recorded it", jan.get("spend") == "" and (out / ".harness" / "exports-test" / "value.csv").exists())
+    cfg = out / "harness.config.json"
+    c0 = cfg.read_text()
+    cfg.write_text(json.dumps(dict(json.loads(c0), ai_spend={"2027-01": 120.0, "currency": "USD"})))
+    run([sys.executable, "scripts/export_value.py", "--no-usage", "--out", ".harness/exports-test"], cwd=out)
+    jan = next(m for m in json.loads((out / ".harness" / "exports-test" / "value.json").read_text())["months"] if m["month"] == "2027-01")
+    check(f"{tag}: recorded spend is reported as recorded, and --no-usage leaves tokens at zero",
+          (jan["spend"], jan["currency"], jan["input_tokens"]) == (120.0, "USD", 0))
+    cfg.write_text(c0)
+    gl.write_text(gl0)
+    sh.write_text(sh0)
+    shutil.rmtree(out / ".harness" / "exports-test")
 
 
 def handover_suite(tag: str, out: Path) -> None:

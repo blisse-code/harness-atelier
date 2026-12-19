@@ -24,7 +24,7 @@
 ├── records/                  tasks · feedback · changes · approvals · ships · gate-log · insights (research) · past-work · handovers
 ├── work/                     research/ · design/ · prototypes/
 ├── dashboard/index.html      opens from disk; data.js is built by scripts/build_dashboard.py
-├── scripts/                  records.py · harness_check.py · build_dashboard.py · drift_report.py · install_git_hooks.sh
+├── scripts/                  records.py · harness_check.py · build_dashboard.py · drift_report.py · export_value.py · install_git_hooks.sh
 ├── .harness/                 schema.json (record columns + status words) · confidential.txt
 └── .claude/                  settings.json (hooks) · hooks/ · skills/ (8) · agents/ (evaluator, reconciler)
 ```
