@@ -39,6 +39,7 @@ SENSOR_IDS = {
     "Token compliance": "S-17", "Ledger": "S-18", "Seen before": "S-19", "Ontology": "S-20", "Upgrade": "S-21",
     "Ship without outcome": "S-22", "Outcome reading overdue": "S-23", "Outcome claim without evidence": "S-24",
     "Quiet rules": "S-25", "Review overdue": "S-26", "Contradiction": "S-27",
+    "Contrast": "S-28", "Target size": "S-29",
 }
 RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
 
@@ -420,6 +421,121 @@ def check_tokens() -> None:
             "Use the token, or register the new value through system-update if it was approved.")
 
 
+# ---------------------------------------------------------------- measurable design checks (WCAG 2.2 AA)
+WEB_EXT = {".html", ".htm", ".css"}
+NAMED = {"white": "#ffffff", "black": "#000000", "red": "#ff0000", "gray": "#808080", "grey": "#808080",
+         "silver": "#c0c0c0", "blue": "#0000ff", "green": "#008000", "yellow": "#ffff00", "orange": "#ffa500"}
+BLOCK = re.compile(r"([^{}@]+)\{([^{}]*)\}")
+INLINE = re.compile(r"<(\w+)([^>]*?)\sstyle\s*=\s*\"([^\"]*)\"", re.I)
+INTERACTIVE = re.compile(r"(?i)(^|[\s,>+~])(button|a|input|select|textarea|summary)\b|\[role=.?(button|link|checkbox|tab)|\.btn\b|\.button\b")
+
+
+def _decls(body: str) -> dict:
+    out = {}
+    for d in body.split(";"):
+        if ":" in d:
+            k, v = d.split(":", 1)
+            out[k.strip().lower()] = v.replace("!important", "").strip()
+    return out
+
+
+def _rgb(value: str, var: dict):
+    """(r, g, b) 0-255 for a solid colour, or None when it can't be resolved without a browser."""
+    v = value.strip().lower()
+    for _ in range(5):
+        m = re.fullmatch(r"var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)", v)
+        if not m:
+            break
+        v = (var.get(m.group(1)) or m.group(2) or "").strip().lower()
+    v = NAMED.get(v, v)
+    m = re.fullmatch(r"#([0-9a-f]{3}|[0-9a-f]{6})", v)
+    if m:
+        h = m.group(1)
+        h = "".join(c * 2 for c in h) if len(h) == 3 else h
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    m = re.fullmatch(r"rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)", v)
+    if m and (m.group(4) is None or m.group(4) in ("1", "1.0", "100%")):
+        return tuple(int(m.group(i)) for i in (1, 2, 3))
+    return None
+
+
+def _lum(rgb) -> float:
+    c = [x / 255 for x in rgb]
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(a, b) -> float:
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _px(value: str):
+    m = re.match(r"\s*([\d.]+)\s*(px|pt|rem|em)?", value or "")
+    if not m:
+        return None
+    n = float(m.group(1))
+    return {"pt": n * 4 / 3, "rem": n * 16, "em": n * 16}.get(m.group(2) or "px", n)
+
+
+def _web_rules():
+    """(file, selector, declarations) for every CSS block and inline style under work/, plus the custom properties."""
+    rules, var = [], {}
+    for p in (R.ROOT / "work").rglob("*") if (R.ROOT / "work").exists() else []:
+        if p.suffix.lower() not in WEB_EXT or "node_modules" in p.parts:
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        rel = str(p.relative_to(R.ROOT))
+        css = text if p.suffix.lower() == ".css" else " ".join(re.findall(r"(?is)<style[^>]*>(.*?)</style>", text))
+        css = re.sub(r"(?s)/\*.*?\*/", "", css)
+        for sel, body in BLOCK.findall(css):
+            d = _decls(body)
+            var.update({k: v for k, v in d.items() if k.startswith("--")})
+            rules.append((rel, sel.strip(), d))
+        if p.suffix.lower() != ".css":
+            for tag, _, style in INLINE.findall(text):
+                rules.append((rel, f"<{tag.lower()}>", _decls(style)))
+    return rules, var
+
+
+def check_contrast_and_targets() -> None:
+    """Text contrast against its own declared background (4.5:1, or 3:1 for large text) and the size of interactive
+    targets (24 by 24 px minimum, 44 comfortable). Static: it reads declared values only. A pair it can't resolve
+    (a gradient, transparency, an unknown variable) is reported once as a warn so a person checks it in a browser."""
+    rules, var = _web_rules()
+    low, unresolved, small = [], [], []
+    for rel, sel, d in rules:
+        fg, bg = d.get("color"), d.get("background-color") or d.get("background")
+        if fg and bg:
+            a, b = _rgb(fg, var), _rgb(bg, var)
+            if a is None or b is None:
+                unresolved.append(f"{sel} in {rel}")
+            else:
+                size = _px(d.get("font-size", "")) or 16
+                bold = d.get("font-weight", "").lower() in ("bold", "bolder", "700", "800", "900")
+                large = size >= 24 or (bold and size >= 18.66)
+                need, got = (3.0 if large else 4.5), contrast(a, b)
+                if got < need:
+                    low.append(f"{sel} in {rel}: {fg} on {bg} is {got:.2f}:1, needs {need}:1"
+                               + (" (large text)" if large else ""))
+        if INTERACTIVE.search(" " + sel):
+            for dim in ("width", "height"):
+                v = _px(d.get(f"min-{dim}", "")) or _px(d.get(dim, ""))
+                if v is not None and v < 24 and d.get(dim, d.get(f"min-{dim}", "")).strip().endswith(("px", "pt", "rem", "em")):
+                    small.append(f"{sel} in {rel}: {dim} {v:g}px")
+                    break
+    if low:
+        add("Contrast", "fail", f"{len(low)} text/background pair(s) below WCAG AA: " + "; ".join(low[:4]),
+            "Use a darker text token or a lighter background from system/tokens.md until the pair passes.")
+    if unresolved:
+        add("Contrast", "warn", f"{len(unresolved)} colour pair(s) could not be measured from the code (gradient, "
+            "transparency or an unknown variable): " + "; ".join(unresolved[:4]),
+            "Check these in a browser with a contrast tool, or give the element a solid background token.")
+    if small:
+        add("Target size", "warn", f"{len(small)} interactive element(s) under 24 by 24 px: " + "; ".join(small[:4]),
+            "Make the hit area at least 24 by 24 px (44 by 44 is comfortable on touch), with padding if the icon stays small.")
+
+
 def check_upgrade() -> None:
     """A harness made by 1.0 keeps working; this says once, in one finding, what 1.1 adds and how to take it."""
     todo = []
@@ -489,6 +605,7 @@ def main() -> int:
         check_quiet_rules()
         if not args.quick:
             check_contradictions()
+            check_contrast_and_targets()
             check_seeds_and_asks(config)
             check_tokens()
             check_spacing()

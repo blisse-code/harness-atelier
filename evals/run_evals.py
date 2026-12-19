@@ -123,6 +123,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
         (proto / "index.html").write_text('<div style="padding:8px 13px;color:#ff0000"></div>')
         check(f"{tag}: off-scale spacing warns", fired(out, "Spacing compliance", "warn"))
         check(f"{tag}: off-system colour warns", fired(out, "Token compliance", "warn"))
+    design_checks(tag, out)
 
     if cfg.get("role") == "master":
         check(f"{tag}: project rows in a master warn", fired(out, "Work in the master", "warn"))
@@ -212,6 +213,31 @@ def prune_suite(tag: str, out: Path) -> None:
         ux.unlink()
     else:
         ux.write_text(ux_clean)
+
+
+def design_checks(tag: str, out: Path) -> None:
+    """G6: contrast and target size from declared CSS, quiet without HTML or CSS, honest about what it can't measure."""
+    proto = out / "work" / "prototypes" / "g6"
+    proto.mkdir(parents=True, exist_ok=True)
+    page = proto / "index.html"
+    check(f"{tag}: no HTML or CSS, no contrast or target finding",
+          not any(f["check"] in ("Contrast", "Target size") for f in sensors(out)) or
+          any(p.suffix in (".html", ".css") for p in (out / "work").rglob("*") if p.parent != proto))
+    page.write_text('<style>:root{--ink:#1a1a1a;--paper:#ffffff}.hint{color:#999999;background:#ffffff}'
+                    '.h1{color:#949494;background-color:#fff;font-size:24px}.ok{color:var(--ink);background:var(--paper)}'
+                    'button.close{width:16px;height:16px}</style><p class="ok">fine</p>')
+    c = [f for f in sensors(out) if f["check"] == "Contrast"]
+    check(f"{tag}: grey on white body text fails contrast, large text at 3:1 passes, a resolved variable passes",
+          len(c) == 1 and c[0]["severity"] == "fail" and ".hint" in c[0]["evidence"] and ".h1" not in c[0]["evidence"]
+          and ".ok" not in c[0]["evidence"])
+    check(f"{tag}: a 16 px button warns on target size", fired(out, "Target size", "warn"))
+    page.write_text('<style>.a{color:#ffffff;background:linear-gradient(#000,#333)}</style>'
+                    '<button style="min-width:44px;min-height:44px;color:#ffffff;background:#1a1a1a">x</button>')
+    c = [f for f in sensors(out) if f["check"] == "Contrast"]
+    check(f"{tag}: a gradient is reported as unmeasured (warn), not passed or failed",
+          len(c) == 1 and c[0]["severity"] == "warn" and "could not be measured" in c[0]["evidence"])
+    check(f"{tag}: a 44 px button with good contrast is quiet on target size", not fired(out, "Target size"))
+    shutil.rmtree(proto)
 
 
 def calibration(tag: str, out: Path) -> None:
