@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+Closes nine gaps found in an audit against current harness practice (`docs/audit-2026-12.md`). Still seven parts. A harness made with 1.0.0 keeps working with the new scripts: it gets one Upgrade warning listing what it can add, and nothing fails.
+
+- **Rule IDs (G3):** every sensor has an ID (S-01 to S-31) and every gate criterion one too (G-ALL, G-RES, G-DES, G-STD, G-PRJ). Findings print them; decisions and waivers cite them.
+- **Outcomes (G1):** the brief names the intended outcome and who can read its signal; `records/outcomes.md` logs readings (moved, flat, worse, unreadable); shipments cite `O-` IDs. Sensors warn on a ship with no outcome and an overdue reading, and fail a "moved" with no evidence. Ontology: Outcome and Metric, and R-CORE-012 warns on a recommendation that serves no outcome. The templates say plainly that a reading shows a signal moved, not that the design caused it.
+- **Pruning (G2):** a committed rule-hit log; sensors for rules quiet for 60 active days, an overdue monthly review and plain always/never contradictions. The improve loop keeps a removal that holds every case. Also fixes a 1.0 bug where two candidates in the same second shared a branch name.
+- **Calibration (G4):** one pass and one fail example per rubric criterion; the evaluator cites the closest one. New behaviour case B9.
+- **Who owns the fact (G5):** testimony is primary (0.8) only when the speaker owns the fact; a stakeholder speaking about users weighs 0.5.
+- **Measured design checks (G6):** contrast against WCAG AA from declared CSS (fail), with unmeasurable pairs reported as a warn; tap targets under 24 px (warn).
+- **Template and project sync (G7):** `.harness/origin.json` records what was generated; `records/pushback.md` holds learnings for the master; `scripts/drift_report.py` lists what moved and what should travel.
+- **Handover test (G8):** someone who didn't build the harness runs a fresh brief; each "oh, for this client..." is sorted into brief, harness or a judgement call kept with a person on purpose.
+- **AI value export (G9):** `scripts/export_value.py` gives monthly sessions, gate runs, shipments, outcome readings and Claude Code tokens. Spend only as a person recorded it.
+- 281 deterministic evals (was 104); a generated harness with the Ontology part runs 81 tests (was 71); the loop reference tests run 19.
+
 ## 1.0.0
 
 A major release. Loops (0.3.0) and Ontology (0.4.0) changed what a harness is made of, and this release makes that the stated shape: **seven parts** (Rails, Memory, Moves, Checks, Loop, Loops, Ontology), and with the Ontology part on, **every write is checked** against how its evidence is known, not only whether it cites some. A harness built on 0.x keeps working; switching the Ontology part on now brings four more rules and a graph with more in it.

@@ -114,7 +114,12 @@ The sensors catch anything a script can find before an AI reviewer spends judgem
 - feedback that no task picks up;
 - a delivery logged without final sign-off;
 - an insight with no source;
-- colour and spacing values that aren't in your system.
+- colour and spacing values that aren't in your system;
+- text contrast below WCAG AA and tap targets under 24 px;
+- a shipment that names no outcome, or an outcome reading that is overdue;
+- rules that never fire, an overdue monthly review, and rules that contradict each other.
+
+Every sensor and rubric criterion has a stable ID (S-01, G-DES-06), so findings, waivers and decisions can cite exactly what fired.
 
 The evaluator is a different agent from the one that made the work, because makers grade their own work kindly. Every finding names its check, cites its evidence and carries a severity: **fail** blocks review, **warn** does not. Only the owner can waive a fail, and the waiver is logged.
 
@@ -181,7 +186,7 @@ The generated dashboard is one HTML file that opens from disk. It reads only wha
 ## Testing
 
 ```bash
-python3 evals/run_evals.py      # 104 deterministic checks across 4 fixture harnesses
+python3 evals/run_evals.py      # 281 deterministic checks across 4 fixture harnesses
 python3 tools/package_skill.py  # builds dist/harness-atelier.skill
 ```
 

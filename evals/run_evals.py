@@ -380,6 +380,16 @@ def ontology_suite(tag: str, cfg: dict, out: Path) -> None:
         shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink() if p.exists() else None
 
 
+def version_in_step() -> None:
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("scaffold", SCAFFOLD)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())["metadata"]["version"]
+    top = re.search(r"^## (\d+\.\d+\.\d+)", (REPO / "CHANGELOG.md").read_text(), re.M).group(1)
+    check("scaffold VERSION, marketplace.json and the newest CHANGELOG entry agree", mod.VERSION == mk == top, f"{mod.VERSION} {mk} {top}")
+
+
 def repo_hygiene(tmp: Path) -> None:
     skill_mds = [p for p in SKILL.rglob("SKILL.md")]
     check("package holds exactly one SKILL.md", len(skill_mds) == 1, ", ".join(map(str, skill_mds)))
@@ -428,6 +438,7 @@ def main() -> int:
         for cfg in sorted((REPO / "evals" / "fixtures").glob("*.json")):
             fixture_suite(cfg, tmp)
         repo_hygiene(tmp)
+        version_in_step()
     width = max(len(n) for n, _, _ in RESULTS)
     for name, ok, detail in RESULTS:
         print(f"{'PASS' if ok else 'FAIL'}  {name.ljust(width)}" + (f"   {detail.strip()[:200]}" if not ok and detail else ""))
