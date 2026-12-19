@@ -34,7 +34,7 @@ try:
     if res["findings"]:
         print(f"Sensors: {res['fails']} fail(s), {res['warns']} warn(s). Top items:")
         for f in sorted(res["findings"], key=lambda f: f["severity"] != "fail")[:5]:
-            print(f"  - [{f['severity']}] {f['check']}: {f['evidence']}")
+            print(f"  - [{f['severity']}] {f.get('id', '')} {f['check']}: {f['evidence']}")
     else:
         print("Sensors: clean.")
 

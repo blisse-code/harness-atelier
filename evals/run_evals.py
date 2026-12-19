@@ -59,6 +59,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     code, txt = run([sys.executable, VERIFY, out])
     check(f"{tag}: verify passes with no PROBLEM lines", code == 0 and "PROBLEM" not in txt, txt[-400:])
     check(f"{tag}: fresh harness has zero sensor fails", "0 fail(s)" in txt, txt[-300:])
+    rule_ids(tag, out)
 
     # The generated harness checks itself: eval kit present, its script evals pass, and they catch a planted break.
     kit = ["evals/README.md", "evals/EVALS.md", "evals/run.py", "evals/cases.json", "evals/tests/test_harness.py",
@@ -121,6 +122,28 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
 
     if cfg.get("role") == "master":
         check(f"{tag}: project rows in a master warn", fired(out, "Work in the master", "warn"))
+
+
+RUBRIC_ROW = re.compile(r"^\|\s*(G-[A-Z]{3}-\d{2})\s*\|\s*([^|]+?)\s*\|", re.M)
+
+
+def rule_ids(tag: str, out: Path) -> None:
+    """G3: every finding and every rubric criterion carries a stable ID, and a 1.0 rubric gets one upgrade warning."""
+    found = sensors(out)
+    check(f"{tag}: every sensor finding carries an S- ID", bool(found) and all(re.fullmatch(r"S-\d{2}", f.get("id", "")) for f in found),
+          str([(f["check"], f.get("id")) for f in found]))
+    rubric = out / "docs" / "gate-rubric.md"
+    text = rubric.read_text()
+    rows = RUBRIC_ROW.findall(text)
+    criteria = [l for l in text.splitlines() if l.startswith("| ") and not l.startswith(("| ID ", "|---"))]
+    check(f"{tag}: every gate-rubric criterion has a unique G- ID", len(rows) == len(criteria) and
+          len({i for i, _ in rows}) == len(rows), f"{len(rows)} ids for {len(criteria)} rows")
+    check(f"{tag}: a current rubric draws no upgrade warning", not fired(out, "Upgrade"))
+    rubric.write_text(re.sub(r"^\| G-[A-Z]{3}-\d{2} ", "", text.replace("| ID | Check |", "| Check |")
+                             .replace("|---|---|---|---|", "|---|---|---|"), flags=re.M))
+    check(f"{tag}: a 1.0 rubric without IDs warns once, and only warns", [
+        f["severity"] for f in sensors(out) if f["check"] == "Upgrade"] == ["warn"])
+    rubric.write_text(text)
 
 
 def gate(root: Path, which: str, rel: str, **tool_input):
@@ -196,6 +219,12 @@ def repo_hygiene(tmp: Path) -> None:
     missing = [p for p in parts if p not in labels or not re.search(r"\b%s\b" % p, alt) or not re.search(r"\b%s\b" % p, desc)]
     check("hero.svg labels and alt text name every part in SKILL.md", len(parts) >= 7 and labels == parts and not missing,
           "parts=%s labels=%s missing=%s" % (parts, labels, missing))
+
+    src = (SKILL / "assets" / "harness-template" / "scripts" / "harness_check.py").read_text()
+    names = set(re.findall(r'\badd\(\s*"([^"]+)"', src))
+    ids = dict(re.findall(r'"([^"]+)": "(S-\d{2})"', src.split("SENSOR_IDS = {", 1)[1].split("}", 1)[0]))
+    check("every sensor in harness_check.py has a unique S- ID", names <= set(ids) and len(set(ids.values())) == len(ids),
+          "no id: %s" % sorted(names - set(ids)))
 
     plugin = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     paths = [s for p in plugin["plugins"] for s in p.get("skills", [])]

@@ -269,7 +269,10 @@ def validate(root):
     errs = []
     pol = {p["@id"] for p in (common.load_json(os.path.join(root, "ontologies", "core", "policies.jsonld"), {}) or {}).get("policies", [])}
     rub = {
-        "gate-rubric": {common.slug(x) for x in _ids_in(os.path.join(root, "docs", "gate-rubric.md"), r"^\|\s*([A-Z][^|]*?)\s*\|")},
+        # a 1.1 rubric puts the criterion ID first (| G-DES-06 | Accessibility |); a 1.0 rubric starts with the name
+        "gate-rubric": {common.slug(x) for x in _ids_in(os.path.join(root, "docs", "gate-rubric.md"),
+                                                       r"^\|\s*(?:G-[A-Z]{3}-\d{2}\s*\|\s*)?([A-Z][^|]*?)\s*\|")}
+                       | {common.slug(x) for x in _ids_in(os.path.join(root, "docs", "gate-rubric.md"), r"^\|\s*(G-[A-Z]{3}-\d{2})\s*\|")},
         "discernment": _ids_in(os.path.join(root, "evals", "rubrics", "discernment.md"), r"^\|\s*((?:NN|SP)\d+)\s*\|"),
         "sensor": {common.slug(x) for x in re.findall(r'\badd\(\s*"([^"]+)"', common.read(os.path.join(root, "scripts", "harness_check.py")))},
     }

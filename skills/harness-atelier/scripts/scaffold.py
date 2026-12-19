@@ -209,9 +209,9 @@ def variables(cfg: dict) -> dict:
                      "act-and-report": "Act and report: the AI applies routine changes and reports them; anything that "
                                        "touches scope, a Committed decision or a client-facing file still needs approval."
                      }.get(cfg.get("autonomy") or "", ask("how much the AI may apply on its own: propose, per-item or act-and-report")),
-        "STANDARDS_ROWS": "\n".join(f"| {s} | Output breaches it | The element and the standard's clause |"
-                                     for s in (cfg.get("standards") or [])) or
-                          "| " + ask("non-negotiable standards: accessibility level, brand rules, regulation") + " | | |",
+        "STANDARDS_ROWS": "\n".join(f"| G-STD-{i + 1:02d} | {s} | Output breaches it | The element and the standard's clause |"
+                                     for i, s in enumerate(cfg.get("standards") or [])) or
+                          "| G-STD-01 | " + ask("non-negotiable standards: accessibility level, brand rules, regulation") + " | | |",
         "ROLE": "master" if cfg.get("role") == "master" else "project",
         "ROLE_LINE": ("**This is a master harness.** Don't do client work here: start each project from a fresh copy. "
                       "Seed files are meant to stay seeded in the master." if cfg.get("role") == "master"

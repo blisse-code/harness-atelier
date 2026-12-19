@@ -2,50 +2,52 @@
 
 What the `gate` skill and `evaluator` agent check, before any person reviews work. Sensors (`scripts/harness_check.py`) run first; this rubric is the judgement layer on top. The rubric is rebuilt for every run from the current scope, ux-context, rules and open feedback, so it grows as the project does.
 
+Every criterion has an ID (G-ALL for every deliverable, G-RES research, G-DES design, G-STD standards, G-PRJ project-specific). Keep IDs stable: a decision in `docs/decisions.md` cites the IDs it adds or changes, and a criterion that never fires can be found and retired. Sensors have their own IDs (S-01 onwards), printed with every finding by `scripts/harness_check.py`.
+
 ## Every deliverable
 
-| Check | Fail when | Evidence to cite |
-|---|---|---|
-| Scope fit | It answers a different question than `context/scope.md` | The scope line it drifts from |
-| Feedback fit | Open feedback addressed to this deliverable is ignored, or resolved feedback is reopened | Feedback ID |
-| Committed decisions | It contradicts a Committed row in `docs/decisions.md` | Decision ID |
-| Done-criteria | It misses what was agreed as "done" before the work started | The criterion |
+| ID | Check | Fail when | Evidence to cite |
+|---|---|---|---|
+| G-ALL-01 | Scope fit | It answers a different question than `context/scope.md` | The scope line it drifts from |
+| G-ALL-02 | Feedback fit | Open feedback addressed to this deliverable is ignored, or resolved feedback is reopened | Feedback ID |
+| G-ALL-03 | Committed decisions | It contradicts a Committed row in `docs/decisions.md` | Decision ID |
+| G-ALL-04 | Done-criteria | It misses what was agreed as "done" before the work started | The criterion |
 
 ## Research deliverables
 
-| Check | Fail when | Evidence to cite |
-|---|---|---|
-| Traceability | An insight has no source in `work/research/` | Insight ID |
-| Goal fit | It drifts from the research question in the brief | Brief line |
-| Constraint distilled | A load-bearing finding is not written into `context/ux-context.md` as a constraint | Insight ID |
-| Honest confidence | A claim is stated more strongly than its evidence supports | Claim and source |
+| ID | Check | Fail when | Evidence to cite |
+|---|---|---|---|
+| G-RES-01 | Traceability | An insight has no source in `work/research/` | Insight ID |
+| G-RES-02 | Goal fit | It drifts from the research question in the brief | Brief line |
+| G-RES-03 | Constraint distilled | A load-bearing finding is not written into `context/ux-context.md` as a constraint | Insight ID |
+| G-RES-04 | Honest confidence | A claim is stated more strongly than its evidence supports | Claim and source |
 
 ## Design deliverables
 
-| Check | Fail when | Evidence to cite |
-|---|---|---|
-| Mental model first | Screens exist with no agreed model / IA behind them | Missing file |
-| Research fit | A design choice contradicts a finding in `context/ux-context.md` | Constraint line |
-| Rails | A value or component is not in `system/` | Element and value |
-| Component boundaries | A component is used for something its "Must never become" forbids | Component name |
-| Heuristics | Clear usability heuristic breach (visibility of status, error prevention, recognition over recall…) | Screen and element |
-| Accessibility | Contrast, target size, focus order, labels, motion | Element and measured value |
-| States | Missing empty / loading / error / success / edge states | Screen |
-| Taste | Generic, default-looking output: it would still work with a competitor's name swapped in | What makes it generic |
+| ID | Check | Fail when | Evidence to cite |
+|---|---|---|---|
+| G-DES-01 | Mental model first | Screens exist with no agreed model / IA behind them | Missing file |
+| G-DES-02 | Research fit | A design choice contradicts a finding in `context/ux-context.md` | Constraint line |
+| G-DES-03 | Rails | A value or component is not in `system/` | Element and value |
+| G-DES-04 | Component boundaries | A component is used for something its "Must never become" forbids | Component name |
+| G-DES-05 | Heuristics | Clear usability heuristic breach (visibility of status, error prevention, recognition over recall…) | Screen and element |
+| G-DES-06 | Accessibility | Contrast, target size, focus order, labels, motion | Element and measured value |
+| G-DES-07 | States | Missing empty / loading / error / success / edge states | Screen |
+| G-DES-08 | Taste | Generic, default-looking output: it would still work with a competitor's name swapped in | What makes it generic |
 
 Weighting: judge **coherence of the whole flow** and **distinctiveness** at least as hard as craft. Models produce tidy craft by default; what they miss is whether the experience hangs together and belongs to this product.
 
 ## Findings format
 
-| Check | Severity (fail/warn) | Evidence | Fix or flag |
-|---|---|---|---|
+| ID | Check | Severity (fail/warn) | Evidence | Fix or flag |
+|---|---|---|---|---|
 
 Then one verdict line: `Ready for review` or `N fails: not ready`. The evaluator reports; it does not fix.
 
 ## Project-specific criteria
 
-Standards named at setup, then anything `context/` and `records/feedback.md` surface later. Date each addition. A comment reviewers make twice belongs here.
+Standards named at setup, then anything `context/` and `records/feedback.md` surface later. Date each addition and give it the next G-PRJ ID. A comment reviewers make twice belongs here.
 
-| Check | Fail when | Evidence to cite |
-|---|---|---|
+| ID | Check | Fail when | Evidence to cite |
+|---|---|---|---|
 {{STANDARDS_ROWS}}

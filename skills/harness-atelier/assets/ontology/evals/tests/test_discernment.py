@@ -176,6 +176,19 @@ class GraphAndMetrics(Base):
         self.assertTrue(any("No such check" in e for e in errs))
         self.assertTrue(any("no operationalisedBy" in e for e in errs))
 
+    def test_rubric_ids_resolve_alongside_names(self):
+        # 1.1 rubrics put an ID before the name; a criterion can be cited either way, and a made-up ID is still caught.
+        rub = os.path.join("docs", "gate-rubric.md")
+        if not os.path.exists(self.path(rub)):
+            self.skipTest("no gate rubric in this harness")
+        s = common.load_json(self.path(discernment.SCHEME))
+        s["criteria"][0]["coveredBy"].append("gate-rubric#G-ALL-01")
+        self.write(discernment.SCHEME, json.dumps(s))
+        self.assertEqual(discernment.validate(self.root), [])
+        s["criteria"][0]["coveredBy"].append("gate-rubric#G-ALL-99")
+        self.write(discernment.SCHEME, json.dumps(s))
+        self.assertTrue(any("G-ALL-99" in e for e in discernment.validate(self.root)))
+
     def test_metrics(self):
         fb = self.read(common.FEEDBACK).rstrip("\n") + "\n" + "\n".join(
             "| F%d | 2027-01-12 | Client | x | y | %s | |" % (i, s) for i, s in enumerate(["resolved"] * 8 + ["planned", "declined"], 2)) + "\n"

@@ -78,7 +78,7 @@ def check_<name>(data: dict) -> None:
             add("<Check name>", "fail" | "warn", f"<file>: <what, with the row ID>", "<the fix, in one line>")
 ```
 
-Call it from `main()` (inside the non-`--quick` branch if it's slow). Choose **fail** only when the problem should block review; a check that fails something the next review is meant to resolve (an unconfirmed brief, say) should warn until that review is approved. Then plant the problem in a scratch copy, run the check, and confirm it fires before you call the sensor done.
+Give the check name the next free ID in `SENSOR_IDS` at the top of the file (S-22, S-23...) and never reuse a retired one: the ID is how a finding is counted, cited in `docs/decisions.md` and, when it stops firing, retired. Gate-rubric criteria follow the same idea with G-ALL, G-RES, G-DES, G-STD and G-PRJ IDs. Call it from `main()` (inside the non-`--quick` branch if it's slow). Choose **fail** only when the problem should block review; a check that fails something the next review is meant to resolve (an unconfirmed brief, say) should warn until that review is approved. Then plant the problem in a scratch copy, run the check, and confirm it fires before you call the sensor done.
 
 Built-in sensors: confidentiality, map size and dead pointers, record schema drift and duplicate IDs, unplanned feedback, blocked and overdue tasks, ship without final approval, insight evidence, handover missing or stale (date-based, works without git), work in a master, unfilled seeds, open questions, colour and spacing values off the system. Budget real time for the project-specific ones: in testing, turning a person's own failures into plant-tested sensors was the longest part of tailoring, and the most valuable.
 

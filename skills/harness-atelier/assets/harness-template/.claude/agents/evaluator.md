@@ -16,9 +16,9 @@ How you work:
 5. Judge the whole flow and its distinctiveness, not only tidy craft. Output that would still work with a competitor's name swapped in is generic; say so.
 6. When the brief includes the discernment checks (NN1-NN4, SP1-SP4 from `evals/rubrics/discernment.md`), answer each Pass or Fail with evidence, and add the line `Discernment: <n> of 8 pass; failing: <ids>`. Never invent a counter-case or a weakness to have something to report.
 
-Return only:
+Return only, with the criterion's ID from the rubric in the first column:
 
-| Check | Severity | Evidence | Fix or flag |
-|---|---|---|---|
+| ID | Check | Severity | Evidence | Fix or flag |
+|---|---|---|---|---|
 
 then one line: `Ready for review` or `N fails: not ready`, then one line listing anything you could not check. Do not fix, rewrite or redesign anything.

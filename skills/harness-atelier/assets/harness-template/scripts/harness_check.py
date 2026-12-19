@@ -29,9 +29,21 @@ import records as R  # noqa: E402
 
 FINDINGS: list[dict] = []
 
+# Every sensor has a stable ID, so a finding can be counted, cited in docs/decisions.md and retired
+# when it stops earning its place. Never reuse a retired ID; add new sensors at the end.
+SENSOR_IDS = {
+    "Confidentiality": "S-01", "Unfilled seed files": "S-02", "Open questions": "S-03", "Map": "S-04",
+    "Map size": "S-05", "Map pointers": "S-06", "Record schema": "S-07", "Duplicate IDs": "S-08",
+    "Work in the master": "S-09", "Session handover": "S-10", "Unplanned feedback": "S-11", "Blocked work": "S-12",
+    "Overdue": "S-13", "Shipped without sign-off": "S-14", "Insight evidence": "S-15", "Spacing compliance": "S-16",
+    "Token compliance": "S-17", "Ledger": "S-18", "Seen before": "S-19", "Ontology": "S-20", "Upgrade": "S-21",
+}
+RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
+
 
 def add(check: str, severity: str, evidence: str, fix: str) -> None:
-    FINDINGS.append({"check": check, "severity": severity, "evidence": evidence, "fix": fix})
+    FINDINGS.append({"id": SENSOR_IDS.get(check, ""), "check": check, "severity": severity, "evidence": evidence,
+                     "fix": fix})
 
 
 # ---------------------------------------------------------------- confidentiality
@@ -281,6 +293,18 @@ def check_tokens() -> None:
             "Use the token, or register the new value through system-update if it was approved.")
 
 
+def check_upgrade() -> None:
+    """A harness made by 1.0 keeps working; this says once, in one finding, what 1.1 adds and how to take it."""
+    todo = []
+    rubric = R.ROOT / "docs" / "gate-rubric.md"
+    if rubric.exists() and "| Fail when |" in rubric.read_text(encoding="utf-8") \
+            and not RUBRIC_ID.search(rubric.read_text(encoding="utf-8")):
+        todo.append("docs/gate-rubric.md criteria have no IDs: add an ID column (G-ALL-01, G-RES-01, G-DES-01...) "
+                    "in front of the names, as in harness-atelier 1.1")
+    if todo:
+        add("Upgrade", "warn", "; ".join(todo), "Optional. Each item is additive; nothing breaks if you leave it.")
+
+
 # ---------------------------------------------------------------- report
 def check_ontology() -> None:
     """Only when the Ontology part is installed and on: the ledger is still append-only, and active learnings'
@@ -322,6 +346,7 @@ def main() -> int:
         check_master(data, config)
         check_handover_freshness(data)
         check_ontology()
+        check_upgrade()
         if not args.quick:
             check_seeds_and_asks(config)
             check_tokens()
@@ -336,9 +361,9 @@ def main() -> int:
         if not FINDINGS:
             print("Sensors: clean.")
         else:
-            print("| Check | Severity | Evidence | Fix |\n|---|---|---|---|")
+            print("| ID | Check | Severity | Evidence | Fix |\n|---|---|---|---|---|")
             for f in sorted(FINDINGS, key=lambda f: f["severity"] != "fail"):
-                print(f"| {f['check']} | {f['severity']} | {f['evidence']} | {f['fix']} |")
+                print(f"| {f['id']} | {f['check']} | {f['severity']} | {f['evidence']} | {f['fix']} |")
             print(f"\nVerdict: {len(fails)} fail(s), {len(FINDINGS) - len(fails)} warn(s)."
                   + (" Not ready for review." if fails else " Ready for the gate."))
     return 1 if fails else 0

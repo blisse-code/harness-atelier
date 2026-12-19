@@ -168,7 +168,7 @@
     '<button role="tab" data-how="pipeline" aria-selected="true">The pipeline</button> <button role="tab" data-how="checks" aria-selected="false">The check loop</button></div>' +
     '<button id="how-replay">Replay</button></div><div id="how-box">' + howHTML(false) + "</div></div>";
   h += "<h2>Sensors</h2><div class=\"card\">" + (sens.findings.length
-      ? table(sens.findings.map(function (f) { return {Check: f.check, Severity: f.severity, Evidence: f.evidence, Fix: f.fix}; }), ["Check", "Severity", "Evidence", "Fix"], ["Severity"])
+      ? table(sens.findings.map(function (f) { return {ID: f.id || "", Check: f.check, Severity: f.severity, Evidence: f.evidence, Fix: f.fix}; }), ["ID", "Check", "Severity", "Evidence", "Fix"], ["Severity"])
       : pill("clean")) + "</div>";
   var ls = D.last_session;
   h += "<h2>Last handover</h2><div class=\"card\">" + (ls ? '<div class="handover"><b>' + esc(ls.title) + "</b>" + mini(ls.body) + "</div>" : '<p class="empty">No handover yet.</p>') + "</div>";
