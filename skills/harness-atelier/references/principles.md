@@ -66,6 +66,7 @@ Each principle says what to do, why, and where this skill puts it into practice.
 34. **Every rule has a source.** Who decided, when, on what basis. Without it nobody can safely change the rule later. → `docs/decisions.md`. *[AH]*
 35. **Small, time-boxed rituals.** A weekly 20-minute check and a monthly review of Committed decisions; if the brief fails twice in a row, rewrite it rather than patching again. *[PFD, DIY]*
 36. **Evaluate the harness itself.** Fixture projects and a short behaviour rubric catch regressions when the harness changes. A single instruction file plus many skills degrades without this. *[DIY, MD]*
+37. **Know what the work was for, and look later.** Every check above proves the work was made well, not that it was worth making. The brief names the intended outcome and its signal, each shipment cites it, and a reading comes back when the signal can be read. A reading shows whether the signal moved, not that the design caused it, and in agency work the client often holds the data, so agree who reads it at kickoff. → `records/outcomes.md`, R-CORE-012.
 
 ## 7. Fitting it to designers
 

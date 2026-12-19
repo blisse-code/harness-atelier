@@ -37,6 +37,7 @@ SENSOR_IDS = {
     "Work in the master": "S-09", "Session handover": "S-10", "Unplanned feedback": "S-11", "Blocked work": "S-12",
     "Overdue": "S-13", "Shipped without sign-off": "S-14", "Insight evidence": "S-15", "Spacing compliance": "S-16",
     "Token compliance": "S-17", "Ledger": "S-18", "Seen before": "S-19", "Ontology": "S-20", "Upgrade": "S-21",
+    "Ship without outcome": "S-22", "Outcome reading overdue": "S-23", "Outcome claim without evidence": "S-24",
 }
 RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
 
@@ -245,6 +246,40 @@ def check_flow(data: dict, config: dict) -> None:
             "End each substantive session with the handover skill.")
 
 
+OUTCOME_ID = re.compile(r"\bO-\d+\b")
+
+
+def check_outcomes(data: dict, schema: dict) -> None:
+    """The outcome thread: what shipped says what it was for, readings arrive when due, and a claimed move has evidence.
+    A 1.0 harness has no outcomes record in its schema, so this stays silent there."""
+    if "outcomes" not in schema["records"]:
+        return
+    outcomes = {r.get("ID", ""): r for r in data.get("outcomes", {}).get("rows", []) if r.get("ID")}
+    if "Outcome" in schema["records"].get("ships", {}).get("columns", []):
+        for s in data.get("ships", {}).get("rows", []):
+            cited = OUTCOME_ID.findall(s.get("Outcome", ""))
+            unknown = [o for o in cited if o not in outcomes]
+            if not cited or unknown:
+                add("Ship without outcome", "warn",
+                    f"records/ships.md: '{s.get('Deliverable', '?')}' " + (f"cites {', '.join(unknown)}, not in records/outcomes.md"
+                                                                         if unknown else "cites no outcome"),
+                    "Cite the O- ID from the brief it is meant to move, or add the outcome to records/outcomes.md.")
+    today = dt.date.today().isoformat()
+    evidence = {r.get("ID", "") for r in data.get("evidence", {}).get("rows", [])}
+    for oid, o in outcomes.items():
+        when, reading, verdict = o.get("Read on", ""), o.get("Reading", "").strip(), o.get("Verdict", "").strip().lower()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", when) and when < today and not reading and not verdict:
+            add("Outcome reading overdue", "warn", f"{oid} could be read from {when} ({o.get('Read by') or 'no reader named'})",
+                "Ask the person in Read by for the reading, or write 'unreadable' and why.")
+        if verdict.startswith("moved"):
+            cites = re.findall(r"\bE-\d+\b", reading)
+            paths = [p.strip("`") for p in re.findall(r"`?((?:work|records|context|docs)/[^\s`,;|)]+)`?", reading)]
+            ok = any(c in evidence for c in cites) or any((R.ROOT / p).exists() for p in paths) or "http" in reading
+            if not ok:
+                add("Outcome claim without evidence", "fail", f"{oid} says the signal moved but its Reading cites no evidence row, file or link",
+                    "Cite what showed the move (an E- row, a file in this repo, or a link). Without it, the verdict is an opinion.")
+
+
 SPACING_PROPS = re.compile(
     r"(?:margin|padding|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[a-z]+)?\s*:\s*([^;\"'}{]+)", re.I)
 
@@ -343,6 +378,7 @@ def main() -> int:
         check_map()
         data = check_records(schema)
         check_flow(data, config)
+        check_outcomes(data, schema)
         check_master(data, config)
         check_handover_freshness(data)
         check_ontology()

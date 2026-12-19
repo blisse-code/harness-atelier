@@ -211,6 +211,10 @@ def r003(root, onto, rel, old_text, new_text, ctx):
         if not ingest.I_RE.search(line):
             out.append(payload("R-CORE-003", "%s#L%d" % (rel, i), pol["expected"],
                                "recommendation cites no claim: %s" % line.strip()[:140], pol["hint"]))
+        if "R-CORE-012" in onto["policies"] and not ingest.O_RE.search(line):  # absent in a 1.0 harness's policies
+            p12 = onto["policies"]["R-CORE-012"]
+            out.append(payload("R-CORE-012", "%s#L%d" % (rel, i), p12["expected"],
+                               "recommendation serves no named outcome: %s" % line.strip()[:140], p12["hint"]))
     for i, line in enumerate(new_text.splitlines(), 1):
         if line in old:
             continue

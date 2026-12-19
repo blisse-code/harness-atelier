@@ -32,7 +32,7 @@ The path to Tier B stays clean: every term maps to a standard IRI through `@cont
 ## Layout in a generated harness
 
 ```
-ontologies/core/            classes and relations, shapes, policies (R-CORE-001..011) with default modes, discernment.jsonld (means of knowledge, criteria, lenses)
+ontologies/core/            classes and relations, shapes, policies (R-CORE-001..012) with default modes, discernment.jsonld (means of knowledge, criteria, lenses)
 ontologies/packs/_template/ starter pack: sensitivity levels, generic personal-data fields, restrictions and their rules
 scripts/ontology/           kg (SQLite store), ingest (records -> graph), shapes, policy, fields, gate, context,
                             reasoning, learnings, packs, audit, sdk, cli
@@ -72,6 +72,7 @@ The `test ! -f … ||` guard keeps sessions working if someone deletes the scrip
 | R-CORE-009 | warn; block when every cited claim is missing or rejected | A recommendation cites at least one Proven_Real claim (exists, not rejected, medium or high, evidence weight 0.5 or more) | The block case can never be legitimate; the rest is judgement |
 | R-CORE-010 | warn | A task, decision or recommendation that calls itself a workaround, quick fix or "for now" names its durable fix (an ID or a dated follow-up) | 0 false alarms over the live project's interim markers |
 | R-CORE-011 | warn | A claim that something is absent says what was searched (n=… or the set looked at) | 0 false alarms over 11 absence claims |
+| R-CORE-012 | warn | A recommendation in a deliverable cites the outcome it serves (`O-n` from `records/outcomes.md`) | New in 1.1; warn until false alarms are measured on real records |
 | SHAPE | block | Rows match the shapes (ID patterns, allowed words, dates) | A malformed row blinds every reader |
 
 Every block is one JSON payload: `violation_type, rule_id, subject (file#row), expected_shape_or_policy, found, remediation_hint`. The pre gate blocks with exit 2 and the payload on stderr; the post gate returns `{"decision": "block", "reason": …}` so Claude fixes it next turn. Warnings come back as `additionalContext` and the write goes ahead. Both gates fail **open** on their own crash (logged to `.harness/.cache/ontology-errors.log`; a bug must never stop a session) and fail **closed** on a rule break. `"enabled": false` in `.harness/ontology.json` turns everything off in one edit; each rule can be set to `block`, `warn`, `alert` or `off`.

@@ -75,7 +75,11 @@ def build_schema(tracks: list[str], ontology: bool = False) -> dict:
                       "columns": ["Round", "Date", "Deliverable", "Gate", "Reviewer", "Verdict", "Notes"],
                       "status_column": "Verdict", "statuses": ["approved", "changes requested", "pending"]},
         "ships": {"path": "records/ships.md", "id_column": None,
-                  "columns": ["Date", "Deliverable", "Version", "Shipped to", "Link", "Approval round"]},
+                  "columns": ["Date", "Deliverable", "Version", "Shipped to", "Link", "Approval round", "Outcome"]},
+        "outcomes": {"path": "records/outcomes.md", "id_column": "ID",
+                     "columns": ["ID", "Outcome", "Signal", "Baseline", "Target or direction", "Read by", "Read on",
+                                 "Reading", "Verdict"],
+                     "status_column": "Verdict", "statuses": ["moved", "flat", "worse", "unreadable"]},
         "gates": {"path": "records/gate-log.md", "id_column": None,
                   "columns": ["Date", "Deliverable", "Sensors", "Evaluator", "Fails", "Warns", "Verdict"],
                   "status_column": "Verdict", "statuses": ["ready", "not ready", "waived"]},
@@ -158,7 +162,7 @@ def variables(cfg: dict) -> dict:
         rails.append("- **System speed:** " + SPEED_GUIDANCE.get(ds.get("speed") or "new"))
     if ontology_on(cfg):
         rails.append("- **Ontology gates:** hooks check every claim, evidence row, decision and prototype field as it is "
-                     "written (rules R-CORE-001 to 011, `docs/ontology.md`). A block names the rule, what was found and the fix: "
+                     "written (rules R-CORE-001 to 012, `docs/ontology.md`). A block names the rule, what was found and the fix: "
                      "fix the write, don't work around the gate. Off in one edit: `.harness/ontology.json`.")
     moves = [("A new brief, request or project arrives", "`intake`"),
              ("Feedback arrives (meeting, email, comments)", "`feedback-to-changes`"),

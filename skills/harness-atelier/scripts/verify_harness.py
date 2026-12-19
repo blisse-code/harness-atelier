@@ -72,6 +72,11 @@ def main() -> int:
     master = cfg.get("role") == "master"
     if "design" not in tracks:
         PARTS["Rails"] = [f for f in PARTS["Rails"] if not f.startswith("system/")]
+    try:  # outcomes arrived in 1.1; a 1.0 harness has no such record and is not marked down for it
+        if "outcomes" in json.loads((root / ".harness" / "schema.json").read_text(encoding="utf-8"))["records"]:
+            PARTS["Memory"] = PARTS["Memory"] + ["records/outcomes.md"]
+    except Exception:
+        pass
     if cfg.get("ontology"):
         PARTS["Ontology"] = ONTOLOGY_PART + (["records/evidence.md"] if "research" in tracks else [])
     for part, files in PARTS.items():

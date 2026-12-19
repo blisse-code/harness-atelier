@@ -99,8 +99,10 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
         leak.unlink()
 
     ships = out / "records" / "ships.md"
-    ships.write_text(ships.read_text() + "| 2026-01-10 | Deck | v1 | Client | link | R9 |\n")
+    ships_clean = ships.read_text()
+    ships.write_text(ships_clean + "| 2026-01-10 | Deck | v1 | Client | link | R9 | |\n")
     check(f"{tag}: ship without final approval fails", fired(out, "Shipped without sign-off", "fail"))
+    outcome_suite(tag, out, ships_clean)
 
     tasks = out / "records" / "tasks.md"
     tasks.write_text(tasks.read_text() + "| T1 | a | x | s | todo | 2099-01-01 | y |\n| T1 | b | x | s | todo | 2099-01-01 | y |\n")
@@ -144,6 +146,26 @@ def rule_ids(tag: str, out: Path) -> None:
     check(f"{tag}: a 1.0 rubric without IDs warns once, and only warns", [
         f["severity"] for f in sensors(out) if f["check"] == "Upgrade"] == ["warn"])
     rubric.write_text(text)
+
+
+def outcome_suite(tag: str, out: Path, ships_clean: str) -> None:
+    """G1: what shipped names the outcome it serves; readings arrive when due; a claimed move cites evidence."""
+    ships, outs = out / "records" / "ships.md", out / "records" / "outcomes.md"
+    head = outs.read_text()
+    check(f"{tag}: ship with no outcome warns", fired(out, "Ship without outcome", "warn"))
+    ships.write_text(ships_clean + "| 2026-01-10 | Deck | v1 | Client | link | R9 | O-7 |\n")
+    check(f"{tag}: ship citing an unknown outcome warns", fired(out, "Ship without outcome", "warn"))
+    outs.write_text(head + "| O-7 | Fewer support calls | Calls per week | 120 | down | Client analytics lead | 2026-02-01 | | |\n")
+    check(f"{tag}: ship citing a known outcome is quiet", not fired(out, "Ship without outcome"))
+    check(f"{tag}: a reading past its date warns", fired(out, "Outcome reading overdue", "warn"))
+    outs.write_text(head + "| O-7 | Fewer support calls | Calls per week | 120 | down | Client analytics lead | 2026-02-01 | Down to 90 | moved |\n")
+    check(f"{tag}: 'moved' with no evidence fails", fired(out, "Outcome claim without evidence", "fail"))
+    outs.write_text(head + "| O-7 | Fewer support calls | Calls per week | 120 | down | Client analytics lead | 2026-02-01 | "
+                    "Down to 90, https://example.org/report | moved |\n")
+    check(f"{tag}: 'moved' with a cited source is quiet", not fired(out, "Outcome claim without evidence")
+          and not fired(out, "Outcome reading overdue"))
+    outs.write_text(head)
+    ships.write_text(ships_clean)
 
 
 def gate(root: Path, which: str, rel: str, **tool_input):

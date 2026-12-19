@@ -25,9 +25,11 @@ UX_CONTEXT = "context/ux-context.md"
 CHANGES = "records/changes.md"
 GATE_LOG = "records/gate-log.md"
 TIMELINE = "context/timeline.md"
+OUTCOMES = "records/outcomes.md"
+SHIPS = "records/ships.md"
 RECORD_FILES = [INSIGHTS, EVIDENCE, DECISIONS, FEEDBACK, TASKS, SCOPE, UX_CONTEXT]
 # Read into the graph too (not gated as records): change requests, gate findings, availability, the team, learnings
-GRAPH_FILES = [CHANGES, GATE_LOG, TIMELINE, "harness.config.json", "learnings/drafts.jsonl", "learnings/active.jsonl"]
+GRAPH_FILES = [CHANGES, GATE_LOG, TIMELINE, OUTCOMES, SHIPS, "harness.config.json", "learnings/drafts.jsonl", "learnings/active.jsonl"]
 TAXONOMY = "ontologies/packs/%s/taxonomy.jsonld"
 PROTOTYPES = "work/prototypes/"
 CLASSIFICATIONS = "ontologies/packs/%s/classifications.jsonld"

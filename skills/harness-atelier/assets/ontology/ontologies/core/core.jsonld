@@ -27,6 +27,8 @@
     {"@id": "Problem", "subClassOf": "prov:Entity", "label": "Problem", "definition": "Something that went wrong, with how it showed up (symptom or signal)."},
     {"@id": "Resolution", "subClassOf": "prov:Activity", "label": "Resolution", "definition": "What a person did to resolve a Problem (a task closed, a decision made, a fix committed)."},
     {"@id": "Learning", "subClassOf": "prov:Entity", "label": "Learning", "definition": "What a Resolution teaches: problem, context, reasoning, fix, scope (project or generic) and bindings prevention, foresight, autoresolve. Active only when a person confirms it."},
+    {"@id": "Outcome", "subClassOf": "prov:Entity", "label": "Outcome", "definition": "A change for users or the business that a piece of work is meant to cause, read later through a signal (records/outcomes.md, O- IDs). A reading shows whether the signal moved, not that the work caused it."},
+    {"@id": "Metric", "subClassOf": "prov:Entity", "label": "Metric", "definition": "The signal an Outcome is read through: a measure, a count or an observation someone can repeat."},
     {"@id": "Rationale", "subClassOf": "prov:Entity", "label": "Rationale", "definition": "A reasoning block: why, options_considered, constraints, considerations, decided_by, sources, transcript_ref. From a person's words or Claude's visible text; never invented."}
   ],
   "relations": [
@@ -47,6 +49,8 @@
     {"@id": "resolvedBy", "domain": "Problem", "range": "Resolution"},
     {"@id": "yields", "domain": "Resolution", "range": "Learning"},
     {"@id": "explainedBy", "range": "Rationale"},
+    {"@id": "servesOutcome", "domain": ["Artifact", "Decision"], "range": "Outcome"},
+    {"@id": "measuredBy", "domain": "Outcome", "range": ["Metric", "Evidence"]},
     {"@id": "wasInformedBy", "maps": "prov:wasInformedBy", "range": "Rationale"}
   ]
 }

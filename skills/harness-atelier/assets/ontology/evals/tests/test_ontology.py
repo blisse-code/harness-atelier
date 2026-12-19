@@ -421,8 +421,28 @@ class Rules(Harness):
         text = self.read("work/research/synthesis.md")
         r = self.hook("pre", "Write", "work/research/synthesis.md", content=text + "\n## Recommendations\n\n- Show the price first.\n")
         self.assertEqual(self.notes(r)[0]["rule_id"], "R-CORE-003")
+        r = self.hook("pre", "Write", "work/research/synthesis.md", content=text + "\n## Recommendations\n\n- Show the price first (I-1, I-2; serves O-1).\n")
+        self.assertEqual(r.stdout, "")
+
+    def test_recommendation_without_outcome_warns(self):
+        """R-CORE-012 (1.1): a recommendation names the outcome it serves; a 1.0 harness without the rule stays quiet."""
+        text = self.read("work/research/synthesis.md")
+        r = self.hook("pre", "Write", "work/research/synthesis.md", content=text + "\n## Recommendations\n\n- Show the price first (I-1, I-2).\n")
+        self.assertEqual([n["rule_id"] for n in self.notes(r)], ["R-CORE-012"])
+        pol = json.loads(self.read("ontologies/core/policies.jsonld"))
+        pol["policies"] = [p for p in pol["policies"] if p["@id"] != "R-CORE-012"]
+        self.write("ontologies/core/policies.jsonld", json.dumps(pol))
         r = self.hook("pre", "Write", "work/research/synthesis.md", content=text + "\n## Recommendations\n\n- Show the price first (I-1, I-2).\n")
         self.assertEqual(r.stdout, "")
+
+    def test_outcomes_join_the_graph(self):
+        import ingest
+        nodes, edges = ingest.parse("records/outcomes.md", "| ID | Outcome | Signal | Reading |\n|---|---|---|---|\n"
+                                    "| O-1 | Fewer drop-offs at ID | Step-3 completion rate | Up 6 points, E-1 |\n")
+        self.assertEqual({n["type"] for n in nodes}, {"Outcome", "Metric"})
+        self.assertIn(("outcome:O-1", "measuredBy", "evidence:E-1"), {(e["subject"], e["predicate"], e["object"]) for e in edges})
+        _, edges = ingest.parse("records/ships.md", "| Date | Deliverable | Outcome |\n|---|---|---|\n| 2027-01-10 | Checkout v2 | O-1 |\n")
+        self.assertEqual([(e["predicate"], e["object"]) for e in edges], [("servesOutcome", "outcome:O-1")])
 
     def test_recommended_action_column_is_not_a_recommendation(self):
         """Pilot finding: a 'Recommended action' column holds internal to-dos; matching it raised dozens of false alarms."""

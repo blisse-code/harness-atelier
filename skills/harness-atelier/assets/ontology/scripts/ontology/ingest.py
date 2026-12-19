@@ -9,11 +9,12 @@ import os
 import re
 
 import common
-from common import CHANGES, DECISIONS, EVIDENCE, FEEDBACK, GATE_LOG, INSIGHTS, SCOPE, TASKS, TIMELINE, UX_CONTEXT
+from common import CHANGES, DECISIONS, EVIDENCE, FEEDBACK, GATE_LOG, INSIGHTS, OUTCOMES, SCOPE, SHIPS, TASKS, TIMELINE, UX_CONTEXT
 
 CONF = {"high": 0.9, "medium": 0.6, "low": 0.3}
 E_RE = re.compile(r"\bE-\d+\b")
 I_RE = re.compile(r"\bI-\d+\b")
+O_RE = re.compile(r"\bO-\d+\b")
 D_RE = re.compile(r"\bD\d+\b")
 CONTRA_RE = re.compile(r"(?i)\bcontradicts\s+(I-\d+)")
 SUPERSEDED_BY_RE = re.compile(r"(?i)superseded\s+(?:in\s+part\s+)?by\s+(D\d+)")
@@ -23,8 +24,8 @@ REASON_RE = re.compile(r"(?i)\b(because|since|so that|reason|no longer|instead|a
 DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # Any record ID a cell can cite, and the node it points to. I-, E- and L- IDs keep their hyphen; tasks (T12, TK-3),
 # feedback (F4, FB-2), changes (C1, CR-5) and decisions (D7) may have one or not: the cited text must match the ID cell.
-ID_RE = re.compile(r"\b(?:(I|E|L)-(\d+)|(TK|FB|CR|T|F|C|D)(-?)(\d+))\b")
-ID_NODE = {"I": "claim:", "E": "evidence:", "L": "learning:", "D": "decision:", "T": "action:", "TK": "action:",
+ID_RE = re.compile(r"\b(?:(I|E|L|O)-(\d+)|(TK|FB|CR|T|F|C|D)(-?)(\d+))\b")
+ID_NODE = {"I": "claim:", "E": "evidence:", "L": "learning:", "O": "outcome:", "D": "decision:", "T": "action:", "TK": "action:",
            "F": "feedback:", "FB": "feedback:", "C": "changerequest:", "CR": "changerequest:"}
 ROSTER = []  # [{login, name, role}], loaded by ingest_paths so person ids match the roster logins
 
@@ -54,6 +55,9 @@ def _cites(n, text, edges):
     for d in sorted(set(D_RE.findall(text))):
         if "decision:" + d != n["id"]:
             edges.append(_edge(n["id"], "governedBy", "decision:" + d, n["source_uri"]))
+    if n["type"] in ("Artifact", "Decision"):
+        for o in sorted(set(O_RE.findall(text))):
+            edges.append(_edge(n["id"], "servesOutcome", "outcome:" + o, n["source_uri"]))
 
 
 def ids_in(text):
@@ -165,6 +169,31 @@ def parse_decisions(rel, text):
         edges.append(_edge(pv["id"], "concerns", n["id"], pv["source_uri"]))
         if g[0]:
             edges.append(_edge(pv["id"], "authoredBy", person_id(g[0]), pv["source_uri"]))
+    return nodes, edges
+
+
+def parse_outcomes(rel, text):
+    """One Outcome per row of records/outcomes.md; its Signal becomes a Metric and cited E- rows its evidence
+    (measuredBy). A shipment citing an O- ID serves it (servesOutcome)."""
+    nodes, edges = [], []
+    if rel == SHIPS:
+        for r in common.table(text, ["deliverable", "outcome"]):
+            for o in sorted(set(O_RE.findall(r.get("outcome", "")))):
+                edges.append(_edge("artifact:" + common.slug(r.get("deliverable", ""), 60), "servesOutcome", "outcome:" + o,
+                                   "%s#%s" % (rel, common.slug(r.get("deliverable", ""), 60))))
+        return nodes, edges
+    for r in common.table(text, ["id", "outcome"]):
+        if not r.get("id"):
+            continue
+        n = _node("outcome:" + r["id"], "Outcome", rel, r["id"], r["id"], r.get("outcome", ""), _props(r), r["_raw"])
+        nodes.append(n)
+        if r.get("signal"):
+            m = _node("metric:" + common.slug(r["signal"], 60), "Metric", rel, r["id"], r["signal"][:80], r["signal"],
+                      {"signal": r["signal"]}, r["_raw"])
+            nodes.append(m)
+            edges.append(_edge(n["id"], "measuredBy", m["id"], n["source_uri"]))
+        for e in sorted(set(E_RE.findall(r.get("reading", "")))):
+            edges.append(_edge(n["id"], "measuredBy", "evidence:" + e, n["source_uri"]))
     return nodes, edges
 
 
@@ -392,6 +421,8 @@ def parse(rel, text):
         return nodes, edges
     if rel == GATE_LOG:
         return parse_gate_log(rel, text)
+    if rel in (OUTCOMES, SHIPS):
+        return parse_outcomes(rel, text)
     if rel == TIMELINE:
         return parse_timeline(rel, text)
     if rel == "harness.config.json":

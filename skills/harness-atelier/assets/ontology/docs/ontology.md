@@ -28,6 +28,7 @@ The records stay the truth: `records/insights.md`, `records/evidence.md`, `docs/
 | R-CORE-005 | warn | A change doesn't contradict an active claim or cite a superseded decision |
 | R-CORE-006 | alert | A point of view has a person as owner, a rationale and a revisit date |
 | R-CORE-007 | warn | A new decision has a Basis (says why) |
+| R-CORE-012 | warn | A recommendation in a deliverable cites the outcome it serves (`O-n` from `records/outcomes.md`) |
 | SHAPE | block | Rows match the shapes (IDs, allowed values, dates) |
 | L-n | block / warn | An active learning's prevention (block) or foresight (warn) pattern |
 
