@@ -97,7 +97,7 @@ def main() -> int:
     if drift:
         problems.append(f"record drift: {drift}")
 
-    code, out = run([sys.executable, "scripts/harness_check.py", "--json"], root)
+    code, out = run([sys.executable, "scripts/harness_check.py", "--json", "--no-log"], root)
     sens = {"fails": 0}
     try:
         sens = json.loads(out)

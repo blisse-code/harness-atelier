@@ -1,0 +1,2 @@
+# Two people logging rule hits on the same day keep both lines on merge.
+.harness/rule-hits.jsonl merge=union

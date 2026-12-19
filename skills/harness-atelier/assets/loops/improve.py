@@ -30,7 +30,8 @@ PROPOSER = ("You improve this project's agent harness: the instructions, skills,
             "Read .harness/improve/brief.md first: it has the behaviour eval scores on main, the evidence for every "
             "failing case, and every earlier candidate with its diff, scores and whether it was kept. Make ONE focused "
             "change most likely to make failing cases pass without breaking passing ones; don't repeat a rejected idea. "
-            "Prefer turning a prose rule into a check or a sharper skill step. Never edit evals/, local/evals/ or tests. "
+            "Prefer turning a prose rule into a check or a sharper skill step. Removing a rule, step or file that no longer "
+            "earns its place is also a valid change: a removal that holds every case is kept. Never edit evals/, local/evals/ or tests. "
             "Do not commit, push or sync. Finish with one line: what you changed and which case it targets.")
 
 
@@ -48,15 +49,19 @@ def score(tree, runs, ids=()):
 MIN_GAIN = 2  # passing runs; one run either way is within the noise seen on main (B3: 2/2 then 0/2, same commit)
 
 
-def decide(base, cand):
+def decide(base, cand, removal=False):
     """Keep only a clear gain with no regression. A regression is a case main passed in most runs that the candidate
-    fails in most runs, so one unlucky run doesn't reject a good change. Run errors are inconclusive."""
+    fails in most runs, so one unlucky run doesn't reject a good change. Run errors are inconclusive.
+    A removal (the candidate only deletes lines) needs no gain: holding every case is enough, because a smaller
+    harness that does as well is better. It is logged as pruned."""
     if not cand or any(v[2] == "RUN ERROR" for v in cand.values()) or set(cand) != set(base):
         return False, "inconclusive: missing cases or run errors"
     regress = [k for k, (p, n, _) in base.items() if 2 * p > n and 2 * cand[k][0] < cand[k][1]]
     if regress:
         return False, "regressed: " + ", ".join(regress)
     gain = sum(v[0] for v in cand.values()) - sum(v[0] for v in base.values())
+    if removal:
+        return (gain >= 0), ("pruned: removal held every case (%+d)" % gain if gain >= 0 else "removal lost %d passing runs" % -gain)
     return (gain >= MIN_GAIN), ("+%d passing runs" % gain if gain >= MIN_GAIN else "no clear gain (%+d)" % gain)
 
 
@@ -79,6 +84,12 @@ def harness_changed(old, new):
     code, out = sh(["git", "diff", "--name-only", old, new], ROOT)
     loop = ("scripts/harness/improve.py", "scripts/harness/meta.py", "scripts/harness/test_")  # the loop, not the harness
     return bool(code) or any(f.startswith(HARNESS) and not f.startswith(loop) for f in out.split())
+
+
+def removal_only(wt):
+    """True when the candidate deletes lines and adds none (git numstat: added 0, deleted > 0 in every file)."""
+    rows = [l.split("\t") for l in sh(["git", "diff", "--numstat", "origin/main...HEAD"], wt)[1].splitlines() if l.strip()]
+    return bool(rows) and all(r[0] == "0" for r in rows) and any(r[1] not in ("0", "-") for r in rows)
 
 
 def touched(wt):
@@ -106,6 +117,10 @@ def improve(candidates=1, runs=3, pr=True, scorer=score, propose=None):
     results = []
     for k in range(candidates):
         cid = "improve-%s-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S"), k + 1)
+        n = 1
+        while not sh(["git", "rev-parse", "-q", "--verify", "refs/heads/improve/" + cid], ROOT)[0]:  # same second: bump
+            n += 1
+            cid = "improve-%s-%d-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S"), k + 1, n)
         wt = os.path.join(ROOT, ".harness", ".cache", "meta", cid)
         code, out = sh(["git", "worktree", "add", "-q", "-b", "improve/" + cid, wt, "origin/main"], ROOT)
         if code:
@@ -128,7 +143,7 @@ def improve(candidates=1, runs=3, pr=True, scorer=score, propose=None):
                 sh(["git", "worktree", "remove", "--force", wt], ROOT)
                 sh(["git", "branch", "-D", "-q", "improve/" + cid], ROOT)
                 break  # the next night tries again; nothing is recorded as rejected
-            kept, verdict = decide(base, cand)
+            kept, verdict = decide(base, cand, removal_only(wt))
         entry = {"id": cid, "kept": kept, "verdict": verdict, "said": said, "files": files, "diff": diff[-6000:],
                  "base": base, "scores": cand, "base_commit": head}
         if kept and pr:

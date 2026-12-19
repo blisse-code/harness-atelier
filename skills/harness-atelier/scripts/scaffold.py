@@ -19,6 +19,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import shutil
@@ -186,6 +187,7 @@ def variables(cfg: dict) -> dict:
         "HARNESS_NAME": cfg.get("harness_name") or "Design Harness",
         "OWNER": cfg.get("owner") or ask("who owns this harness and approves rule changes"),
         "CREATED": cfg.get("created") or "",
+        "TODAY": dt.date.today().isoformat(),
         "CONTEXT": ctx,
         "CONTEXT_LABEL": CONTEXT_LABEL.get(ctx, ask("working context: agency, solo or in-house")),
         "TRACKS": ", ".join(tracks) if tracks else ask("tracks: research, design or both"),

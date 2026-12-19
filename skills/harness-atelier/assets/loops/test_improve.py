@@ -26,6 +26,19 @@ class Decide(unittest.TestCase):
         self.assertTrue(I.decide(base, {"B1": [2, 3, "FAIL"], "B2": [3, 3, "PASS"]})[0])
         self.assertFalse(I.decide(base, {"B1": [3, 3, "PASS"], "B2": [1, 3, "FAIL"]})[0])  # +1 is within noise
 
+    def test_removal_that_holds_every_case_is_kept(self):
+        ok, why = I.decide(BASE, dict(BASE), removal=True)
+        self.assertTrue(ok)
+        self.assertIn("pruned", why)
+
+    def test_removal_with_a_regression_or_a_loss_is_rejected(self):
+        self.assertFalse(I.decide(BASE, dict(BASE, B1=[0, 2, "FAIL"]), removal=True)[0])
+        lost = {k: [max(p - 1, 0), n, s] for k, (p, n, s) in BASE.items()}
+        self.assertFalse(I.decide(BASE, lost, removal=True)[0])
+
+    def test_noise_rule_unchanged_for_additions(self):
+        self.assertFalse(I.decide(BASE, dict(BASE), removal=False)[0])  # no gain, not a removal: still rejected
+
     def test_no_gain_and_run_errors_rejected(self):
         self.assertFalse(I.decide(BASE, dict(BASE))[0])
         self.assertFalse(I.decide(BASE, dict(BASE, B2=[0, 0, "RUN ERROR"]))[0])
@@ -90,6 +103,15 @@ class Loop(unittest.TestCase):
         self.assertTrue(r[0]["kept"])
         r2, briefs = self.run_with("CLAUDE.md")
         self.assertIn(r[0]["id"], briefs[0])  # the next proposer sees the earlier candidate
+
+    def test_removal_only_candidate_is_kept_as_pruned(self):
+        def propose(wt):
+            p = os.path.join(wt, "README.md")  # in the source repo and in every generated harness
+            lines = open(p).read().splitlines(keepends=True)
+            open(p, "w").writelines(lines[:-1])
+            return "drop the last line"
+        r = I.improve(1, 2, pr=False, scorer=lambda tree, runs, ids=(): (BASE, ""), propose=propose)
+        self.assertEqual((r[0]["kept"], r[0]["verdict"][:6]), (True, "pruned"))
 
     def test_editing_the_eval_set_is_rejected_unscored(self):
         r, _ = self.run_with("evals/behaviour/cases.json")

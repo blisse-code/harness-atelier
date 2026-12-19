@@ -25,8 +25,13 @@ Status words: open, fixed (name the file that fixes it), retired.
 
 ## Rituals (time-boxed)
 
+Last reviewed: {{TODAY}}
+
+Update that date at the end of each monthly review. The checker warns when it is more than 35 days old.
+
 - **Weekly, 20 minutes:** run `python3 scripts/harness_check.py`; skim `records/gate-log.md` for repeated fails; move any repeat into the register above.
 - **Monthly, 30 minutes:** for each Committed decision, ask: still true? contradicted by anything shipped? should anything Sketching be Committed? If the brief fails this two months running, rewrite it in a working session rather than patching it again.
+- **Monthly, also:** look at the quiet rules the checker lists (no hits in 60 active days). For each one, keep it (say what it still guards) or retire it with a row in `docs/decisions.md`. Look at any contradiction it flags and settle which line wins. Removing a rule is a real improvement when nothing gets worse.
 - **When the model changes:** remove one harness part at a time on a small task and see whether quality drops. Keep the parts that carry weight; retire the rest, and log it.
 
 ## Changing the harness itself

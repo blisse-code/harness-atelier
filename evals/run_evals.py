@@ -103,6 +103,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     ships.write_text(ships_clean + "| 2026-01-10 | Deck | v1 | Client | link | R9 | |\n")
     check(f"{tag}: ship without final approval fails", fired(out, "Shipped without sign-off", "fail"))
     outcome_suite(tag, out, ships_clean)
+    prune_suite(tag, out)
 
     tasks = out / "records" / "tasks.md"
     tasks.write_text(tasks.read_text() + "| T1 | a | x | s | todo | 2099-01-01 | y |\n| T1 | b | x | s | todo | 2099-01-01 | y |\n")
@@ -166,6 +167,50 @@ def outcome_suite(tag: str, out: Path, ships_clean: str) -> None:
           and not fired(out, "Outcome reading overdue"))
     outs.write_text(head)
     ships.write_text(ships_clean)
+
+
+def prune_suite(tag: str, out: Path) -> None:
+    """G2: rule hits are logged, quiet rules and an overdue review are flagged, a plain contradiction is flagged."""
+    import datetime as dt
+    hits = out / ".harness" / "rule-hits.jsonl"
+    check(f"{tag}: a check run logs its hits", hits.exists() and '"rule": "_run"' in hits.read_text())
+    check(f"{tag}: .gitattributes merges the hit log with union", "rule-hits.jsonl merge=union" in (out / ".gitattributes").read_text())
+    before = hits.read_text()
+    run([sys.executable, "scripts/harness_check.py", "--json", "--no-log"], cwd=out)
+    check(f"{tag}: --no-log writes nothing", hits.read_text() == before)
+    code, _ = run([sys.executable, "scripts/harness_check.py", "--log-hit", "G-DES-06"], cwd=out)
+    code2, _ = run([sys.executable, "scripts/harness_check.py", "--log-hit", "Accessibility"], cwd=out)
+    check(f"{tag}: the gate can log a rubric hit, and a non-ID is refused", code == 0 and '"G-DES-06"' in hits.read_text() and code2 == 2)
+    check(f"{tag}: fewer than 60 active days lists no quiet rules", not fired(out, "Quiet rules"))
+    today = dt.date.today()
+    days = [(today - dt.timedelta(days=i)).isoformat() for i in range(70)]
+    hits.write_text("".join(json.dumps({"date": d, "rule": "_run"}) + "\n" for d in days)
+                    + json.dumps({"date": days[0], "rule": "S-02"}) + "\n")
+    quiet = [f for f in sensors(out) if f["check"] == "Quiet rules"]
+    check(f"{tag}: rules with no hit in 60 active days are listed, a recent hit is not",
+          len(quiet) == 1 and quiet[0]["severity"] == "warn" and "S-08" in quiet[0]["evidence"] and "S-02," not in quiet[0]["evidence"])
+    hits.write_text(before)
+    evo = out / "docs" / "evolution.md"
+    clean = evo.read_text()
+    check(f"{tag}: a fresh harness is reviewed today (quiet)", f"Last reviewed: {today.isoformat()}" in clean and not fired(out, "Review overdue"))
+    evo.write_text(clean.replace(f"Last reviewed: {today.isoformat()}", "Last reviewed: 2026-01-01"))
+    check(f"{tag}: a review older than 35 days warns", fired(out, "Review overdue", "warn"))
+    evo.write_text(clean.replace(f"Last reviewed: {today.isoformat()}\n", ""))
+    check(f"{tag}: a 1.0 evolution doc without the date gets the Upgrade warning", any(
+        f["check"] == "Upgrade" and "Last reviewed" in f["evidence"] for f in sensors(out)))
+    evo.write_text(clean)
+    check(f"{tag}: a clean harness has no contradiction", not fired(out, "Contradiction"))
+    cm, ux = out / "CLAUDE.md", out / "context" / "ux-context.md"
+    cm_clean, ux_clean = cm.read_text(), ux.read_text() if ux.exists() else None
+    cm.write_text(cm_clean + "\n- Always use modal dialogs for confirmation.\n")
+    ux.write_text((ux_clean or "") + "\n- Never use a modal dialog for confirmation; it breaks the flow.\n")
+    c = [f for f in sensors(out) if f["check"] == "Contradiction"]
+    check(f"{tag}: always vs never on the same thing warns", len(c) == 1 and c[0]["severity"] == "warn" and "CLAUDE.md:" in c[0]["evidence"])
+    cm.write_text(cm_clean)
+    if ux_clean is None:
+        ux.unlink()
+    else:
+        ux.write_text(ux_clean)
 
 
 def gate(root: Path, which: str, rel: str, **tool_input):

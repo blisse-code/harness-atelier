@@ -38,6 +38,7 @@ SENSOR_IDS = {
     "Overdue": "S-13", "Shipped without sign-off": "S-14", "Insight evidence": "S-15", "Spacing compliance": "S-16",
     "Token compliance": "S-17", "Ledger": "S-18", "Seen before": "S-19", "Ontology": "S-20", "Upgrade": "S-21",
     "Ship without outcome": "S-22", "Outcome reading overdue": "S-23", "Outcome claim without evidence": "S-24",
+    "Quiet rules": "S-25", "Review overdue": "S-26", "Contradiction": "S-27",
 }
 RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
 
@@ -280,6 +281,97 @@ def check_outcomes(data: dict, schema: dict) -> None:
                     "Cite what showed the move (an E- row, a file in this repo, or a link). Without it, the verdict is an opinion.")
 
 
+HITS = R.ROOT / ".harness" / "rule-hits.jsonl"
+QUIET_AFTER = 60  # active days (days the checker ran) with no hit before a rule is listed for review
+REVIEW_EVERY = 35  # days between monthly reviews before the date in docs/evolution.md is overdue
+META = {"Upgrade", "Quiet rules", "Review overdue", "Contradiction"}  # about the harness itself, never quiet-listed
+
+
+def read_hits() -> list[dict]:
+    out = []
+    if HITS.exists():
+        for line in HITS.read_text(encoding="utf-8").splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+    return out
+
+
+def log_hits(rule_ids: list[str], by: str = "check") -> None:
+    """One line per rule per day, plus a '_run' line per day so quiet time is counted in active days, not calendar
+    days. Committed; .gitattributes merges it with union, so two people's lines both survive."""
+    today = dt.date.today().isoformat()
+    seen = {(h.get("date"), h.get("rule")) for h in read_hits()}
+    new = [{"date": today, "rule": r, "by": by} for r in dict.fromkeys(["_run"] + rule_ids) if (today, r) not in seen]
+    if new:
+        HITS.parent.mkdir(parents=True, exist_ok=True)
+        with HITS.open("a", encoding="utf-8") as f:
+            f.writelines(json.dumps(h) + "\n" for h in new)
+
+
+def rubric_ids() -> list[str]:
+    p = R.ROOT / "docs" / "gate-rubric.md"
+    return re.findall(r"^\|\s*(G-[A-Z]{3}-\d{2})\s*\|", p.read_text(encoding="utf-8"), re.M) if p.exists() else []
+
+
+def check_quiet_rules() -> None:
+    """A rule that never fires in 60 active days may guard nothing. Listed for the monthly review, never removed here."""
+    hits = read_hits()
+    days = sorted({h["date"] for h in hits if h.get("rule") == "_run" and h.get("date")})
+    if len(days) < QUIET_AFTER:
+        return
+    since = days[-QUIET_AFTER]
+    recent = {h.get("rule") for h in hits if h.get("date", "") >= since}
+    rules = [i for n, i in SENSOR_IDS.items() if n not in META] + rubric_ids()
+    quiet = [r for r in rules if r not in recent]
+    if quiet:
+        add("Quiet rules", "warn", f"{len(quiet)} rule(s) with no hit in the last {QUIET_AFTER} active days (since {since}): "
+            + ", ".join(quiet[:12]) + (" ..." if len(quiet) > 12 else ""),
+            "At the monthly review, keep each one (say what it still guards) or retire it with a row in docs/decisions.md.")
+
+
+def check_review_date() -> None:
+    p = R.ROOT / "docs" / "evolution.md"
+    if not p.exists():
+        return
+    m = re.search(r"(?im)^Last reviewed:\s*(\d{4}-\d{2}-\d{2})", p.read_text(encoding="utf-8"))
+    if not m:
+        add("Upgrade", "warn", "docs/evolution.md has no 'Last reviewed: YYYY-MM-DD' line, so nobody can see when the harness was last reviewed",
+            "Add 'Last reviewed: <date of your last monthly review>' under Rituals, as in harness-atelier 1.1.")
+        return
+    age = (dt.date.today() - dt.date.fromisoformat(m.group(1))).days
+    if age > REVIEW_EVERY:
+        add("Review overdue", "warn", f"docs/evolution.md: last reviewed {m.group(1)}, {age} days ago",
+            "Run the monthly review in docs/evolution.md (decisions, quiet rules, contradictions), then update the date.")
+
+
+RULE_SOURCES = ["CLAUDE.md", "docs/gate-rubric.md", "context/ux-context.md"]
+ALWAYS_NEVER = re.compile(r"(?i)\b(always|never|do not|don't)\s+((?:[a-z][a-z'-]*\s+){2,}[a-z][a-z'-]*)")
+STOP = {"a", "an", "the", "to", "of", "for", "in", "on", "it", "any", "your", "our", "be"}
+
+
+def check_contradictions() -> None:
+    """A heuristic: the same 3 key words after 'always' in one rule and 'never' / 'do not' in another. It catches the
+    plain case only, so it warns and quotes both lines for a person to judge."""
+    said = {}
+    for rel in RULE_SOURCES:
+        p = R.ROOT / rel
+        if not p.exists():
+            continue
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in ALWAYS_NEVER.finditer(line):
+                words = [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w  # dialogs = dialog
+                         for w in m.group(2).lower().split() if w not in STOP]
+                key = tuple(words[:3])
+                if len(key) == 3:
+                    said.setdefault(key, {}).setdefault("always" if m.group(1).lower() == "always" else "never", f"{rel}:{n}")
+    for key, sides in said.items():
+        if len(sides) == 2:
+            add("Contradiction", "warn", f"'always {' '.join(key)}' ({sides['always']}) and 'never {' '.join(key)}' ({sides['never']})",
+                "Settle which rule wins, fix the other line, and log it in docs/decisions.md.")
+
+
 SPACING_PROPS = re.compile(
     r"(?:margin|padding|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[a-z]+)?\s*:\s*([^;\"'}{]+)", re.I)
 
@@ -366,7 +458,17 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--staged", action="store_true")
+    ap.add_argument("--no-log", action="store_true", help="don't write .harness/rule-hits.jsonl (verify, tests)")
+    ap.add_argument("--log-hit", nargs="+", metavar="ID", help="log rule IDs that fired outside this script (the gate's "
+                    "G- findings), then exit")
     args = ap.parse_args()
+    if args.log_hit:
+        bad = [i for i in args.log_hit if not re.fullmatch(r"(G-[A-Z]{3}|S)-\d{2}", i)]
+        if bad:
+            print(f"Not a rule ID: {', '.join(bad)}. Use the IDs printed in findings (G-DES-06, S-12).")
+            return 2
+        log_hits(args.log_hit, by="gate")
+        return 0
 
     if args.staged:
         check_confidential(staged=True)
@@ -383,12 +485,20 @@ def main() -> int:
         check_handover_freshness(data)
         check_ontology()
         check_upgrade()
+        check_review_date()
+        check_quiet_rules()
         if not args.quick:
+            check_contradictions()
             check_seeds_and_asks(config)
             check_tokens()
             check_spacing()
 
     fails = [f for f in FINDINGS if f["severity"] == "fail"]
+    if not args.staged and not args.no_log:
+        try:
+            log_hits([f["id"] for f in FINDINGS if f["id"] and f["check"] not in META])
+        except OSError:
+            pass  # a read-only checkout still gets its findings
     if args.json:
         print(json.dumps({"findings": FINDINGS, "fails": len(fails),
                           "warns": len(FINDINGS) - len(fails),
