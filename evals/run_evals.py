@@ -106,6 +106,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     outcome_suite(tag, out, ships_clean)
     prune_suite(tag, out)
     sync_suite(tag, out, cfg)
+    handover_suite(tag, out)
 
     tasks = out / "records" / "tasks.md"
     tasks.write_text(tasks.read_text() + "| T1 | a | x | s | todo | 2099-01-01 | y |\n| T1 | b | x | s | todo | 2099-01-01 | y |\n")
@@ -170,6 +171,21 @@ def outcome_suite(tag: str, out: Path, ships_clean: str) -> None:
           and not fired(out, "Outcome reading overdue"))
     outs.write_text(head)
     ships.write_text(ships_clean)
+
+
+def handover_suite(tag: str, out: Path) -> None:
+    """G8: handover-test moments sorted into brief or harness must name a file that exists."""
+    ht = out / "records" / "handover-tests.md"
+    clean = ht.read_text()
+    check(f"{tag}: judgement calls are listed in docs/evolution.md", "Judgement calls left out on purpose" in (out / "docs" / "evolution.md").read_text())
+    ht.write_text(clean + "| 2027-01-10 | New designer | Small brief | Sign-off order for this client | harness | |\n")
+    check(f"{tag}: a harness moment with no file warns", fired(out, "Handover test", "warn"))
+    ht.write_text(clean + "| 2027-01-10 | New designer | Small brief | Sign-off order | harness | docs/nowhere.md |\n")
+    check(f"{tag}: a harness moment naming a missing file warns", fired(out, "Handover test", "warn"))
+    ht.write_text(clean + "| 2027-01-10 | New designer | Small brief | Sign-off order | harness | CLAUDE.md |\n"
+                  "| 2027-01-10 | New designer | Small brief | Which option feels right | judgement | docs/evolution.md |\n")
+    check(f"{tag}: sorted moments with real files are quiet", not fired(out, "Handover test"))
+    ht.write_text(clean)
 
 
 def sync_suite(tag: str, out: Path, cfg: dict) -> None:

@@ -40,6 +40,7 @@ SENSOR_IDS = {
     "Ship without outcome": "S-22", "Outcome reading overdue": "S-23", "Outcome claim without evidence": "S-24",
     "Quiet rules": "S-25", "Review overdue": "S-26", "Contradiction": "S-27",
     "Contrast": "S-28", "Target size": "S-29", "Push back pending": "S-30",
+    "Handover test": "S-31",
 }
 RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
 
@@ -189,10 +190,24 @@ def check_pushback(data: dict, config: dict) -> None:
             "Send them to the master's owner (python3 scripts/drift_report.py gives the list), then mark them sent.")
 
 
+def check_handover_tests(data: dict) -> None:
+    """A moment sorted into brief or harness is only fixed when the file it names exists."""
+    for r in data.get("handover_tests", {}).get("rows", []):
+        kind = r.get("Sorted into", "").strip().lower()
+        if kind not in ("brief", "harness"):
+            continue
+        where = [w.strip("` ") for w in re.split(r"[,;]", r.get("Where it went", "")) if w.strip("` ")]
+        missing = [w for w in where if not (R.ROOT / w.split("#")[0]).exists()]
+        if not where or missing:
+            add("Handover test", "warn", f"records/handover-tests.md ({r.get('Date', '?')}): '{r.get('Moment', '')[:60]}' sorted into "
+                f"{kind} but " + (f"{', '.join(missing)} does not exist" if missing else "names no file"),
+                "Write it into the file it belongs in (brief: context/; harness: a rule, skill, check or rubric line) and name that file.")
+
+
 def check_master(data: dict, config: dict) -> None:
     if config.get("role") != "master":
         return
-    used = [d["path"] for name, d in data.items() if d["rows"] and name not in ("timeline", "pushback")]
+    used = [d["path"] for name, d in data.items() if d["rows"] and name not in ("timeline", "pushback", "handover_tests")]
     if used:
         add("Work in the master", "warn", "the master has project rows in: " + ", ".join(used),
             "Move them to the project's own copy; the master should stay a clean starting point.")
@@ -611,6 +626,7 @@ def main() -> int:
         check_flow(data, config)
         check_outcomes(data, schema)
         check_pushback(data, config)
+        check_handover_tests(data)
         check_master(data, config)
         check_handover_freshness(data)
         check_ontology()

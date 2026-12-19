@@ -74,7 +74,7 @@ def main() -> int:
         PARTS["Rails"] = [f for f in PARTS["Rails"] if not f.startswith("system/")]
     try:  # outcomes arrived in 1.1; a 1.0 harness has no such record and is not marked down for it
         recs = json.loads((root / ".harness" / "schema.json").read_text(encoding="utf-8"))["records"]
-        PARTS["Memory"] = PARTS["Memory"] + [recs[k]["path"] for k in ("outcomes", "pushback") if k in recs]
+        PARTS["Memory"] = PARTS["Memory"] + [recs[k]["path"] for k in ("outcomes", "pushback", "handover_tests") if k in recs]
     except Exception:
         pass
     if cfg.get("ontology"):

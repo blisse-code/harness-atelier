@@ -67,6 +67,8 @@ Each principle says what to do, why, and where this skill puts it into practice.
 35. **Small, time-boxed rituals.** A weekly 20-minute check and a monthly review of Committed decisions; if the brief fails twice in a row, rewrite it rather than patching again. *[PFD, DIY]*
 36. **Evaluate the harness itself.** Fixture projects and a short behaviour rubric catch regressions when the harness changes. A single instruction file plus many skills degrades without this. *[DIY, MD]*
 37. **Know what the work was for, and look later.** Every check above proves the work was made well, not that it was worth making. The brief names the intended outcome and its signal, each shipment cites it, and a reading comes back when the signal can be read. A reading shows whether the signal moved, not that the design caused it, and in agency work the client often holds the data, so agree who reads it at kickoff. → `records/outcomes.md`, R-CORE-012.
+38. **The harness should work without its builder.** A designer who didn't build it runs a fresh brief; every "oh, for this client..." is sorted into the brief, the harness, or a judgement call left with a person on purpose. Keep clones of a person's taste out: write down which calls stay human. → `records/handover-tests.md`, `docs/evolution.md`.
+39. **Removing is improving.** A rule that never fires, two rules that contradict each other, a check nobody reads: each costs attention on every run. Flag them on a date and allow removals that hold every case. → rule-hit log, monthly review.
 
 ## 7. Fitting it to designers
 

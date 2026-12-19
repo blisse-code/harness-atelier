@@ -35,6 +35,21 @@ Update that date at the end of each monthly review. The checker warns when it is
 - **End of a project:** run `python3 scripts/drift_report.py`, send its output (harness files changed here and the push-back rows) to the master's owner, mark those rows sent. The owner decides what travels and logs it in the master's `docs/decisions.md`.
 - **When the model changes:** remove one harness part at a time on a small task and see whether quality drops. Keep the parts that carry weight; retire the rest, and log it.
 
+## Judgement calls left out on purpose
+
+Some calls should stay with a person, and the harness should not try to make them. Writing them down stops someone automating them later "to save time". Add to this list from the handover tests (`records/handover-tests.md`, rows sorted as judgement). Starting set:
+
+| Judgement call | Why it stays with a person |
+|---|---|
+| The final taste call between two good options | The evaluator can say both pass; choosing is the designer's voice |
+| Reading the room with a client or stakeholder | Tone, politics and timing aren't in any file |
+| When to push back on the brief itself | It needs the relationship and the stakes, not only the evidence |
+| Whether a waived fail is acceptable this time | The owner carries the risk, so the owner decides |
+
+## Handover test
+
+Once a quarter, and when someone joins, a designer who did not build this harness runs a small fresh brief through it. Log every "oh, for this client..." moment in `records/handover-tests.md` and sort it into brief, harness or judgement. A harness that needs its builder in the room has not captured the work yet.
+
 ## Changing the harness itself
 
 Changes to `CLAUDE.md`, the skills, the hooks or the checks need the owner's approval and a row in `docs/decisions.md`. Treat the harness like shared infrastructure, not a personal scratchpad.
