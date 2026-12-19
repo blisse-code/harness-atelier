@@ -105,6 +105,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     check(f"{tag}: ship without final approval fails", fired(out, "Shipped without sign-off", "fail"))
     outcome_suite(tag, out, ships_clean)
     prune_suite(tag, out)
+    sync_suite(tag, out, cfg)
 
     tasks = out / "records" / "tasks.md"
     tasks.write_text(tasks.read_text() + "| T1 | a | x | s | todo | 2099-01-01 | y |\n| T1 | b | x | s | todo | 2099-01-01 | y |\n")
@@ -169,6 +170,38 @@ def outcome_suite(tag: str, out: Path, ships_clean: str) -> None:
           and not fired(out, "Outcome reading overdue"))
     outs.write_text(head)
     ships.write_text(ships_clean)
+
+
+def sync_suite(tag: str, out: Path, cfg: dict) -> None:
+    """G7: the scaffold stamps what it made; drift_report shows what moved and what should travel; stale push-back warns."""
+    origin = json.loads((out / ".harness" / "origin.json").read_text())
+    check(f"{tag}: origin.json records version, date and harness file hashes",
+          origin.get("version") and origin.get("generated") and "CLAUDE.md" in origin["files"]
+          and not any(f.startswith(("records/", "context/", "work/")) for f in origin["files"]))
+    def drift():
+        return json.loads(run([sys.executable, "scripts/drift_report.py", "--json"], cwd=out)[1])
+    d0 = drift()
+    cm = out / "CLAUDE.md"
+    clean = cm.read_text()
+    cm.write_text(clean + "\n- A local rule.\n")
+    d1 = drift()
+    cm.write_text(clean)
+    check(f"{tag}: drift report lists a changed harness file and nothing else", set(d1["changed"]) - set(d0["changed"]) == {"CLAUDE.md"}, str((d0["changed"], d1["changed"])))
+    pb = out / "records" / "pushback.md"
+    pb_clean = pb.read_text()
+    pb.write_text(pb_clean + "| P-1 | 2026-01-05 | Sign-off chased twice | CLAUDE.md | Saves a round | proposed |\n")
+    if cfg.get("role") == "master":
+        check(f"{tag}: a master does not nag about push back", not fired(out, "Push back pending"))
+    else:
+        check(f"{tag}: push back proposed over 30 days ago warns", fired(out, "Push back pending", "warn"))
+        check(f"{tag}: drift report lists the open push-back row", drift()["pushback_open"][0]["ID"] == "P-1")
+    pb.write_text(pb_clean + "| P-1 | 2026-01-05 | Sign-off chased twice | CLAUDE.md | Saves a round | sent |\n")
+    check(f"{tag}: a sent row is quiet", not fired(out, "Push back pending"))
+    pb.write_text(pb_clean)
+    (out / ".harness" / "origin.json").rename(out / ".harness" / "origin.bak")
+    code, txt = run([sys.executable, "scripts/drift_report.py"], cwd=out)
+    (out / ".harness" / "origin.bak").rename(out / ".harness" / "origin.json")
+    check(f"{tag}: a harness without origin.json (1.0) still gets a report", code == 0 and "made before 1.1" in txt)
 
 
 def prune_suite(tag: str, out: Path) -> None:

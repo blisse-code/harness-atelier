@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -55,6 +56,10 @@ def ask(what: str) -> str:
     return f"[[ASK: {what}]]"
 
 
+VERSION = "1.1.0"  # keep in step with .claude-plugin/marketplace.json (an eval checks it)
+ORIGIN_FILES = ("CLAUDE.md", "AGENTS.md", ".claude/", "docs/", "scripts/", "evals/", ".harness/schema.json")
+
+
 def md_table(header: list[str], rows: list[list[str]]) -> str:
     out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     out += ["| " + " | ".join(r) + " |" for r in rows]
@@ -81,6 +86,9 @@ def build_schema(tracks: list[str], ontology: bool = False) -> dict:
                      "columns": ["ID", "Outcome", "Signal", "Baseline", "Target or direction", "Read by", "Read on",
                                  "Reading", "Verdict"],
                      "status_column": "Verdict", "statuses": ["moved", "flat", "worse", "unreadable"]},
+        "pushback": {"path": "records/pushback.md", "id_column": "ID",
+                     "columns": ["ID", "Date", "Learning", "Changed here", "Why it should travel", "Status"],
+                     "status_column": "Status", "statuses": ["proposed", "sent", "accepted", "declined"]},
         "gates": {"path": "records/gate-log.md", "id_column": None,
                   "columns": ["Date", "Deliverable", "Sensors", "Evaluator", "Fails", "Warns", "Verdict"],
                   "status_column": "Verdict", "statuses": ["ready", "not ready", "waived"]},
@@ -341,6 +349,12 @@ def main() -> int:
         sp = out / ".claude" / "settings.json"  # written this run, so adding to it never touches a person's file
         sp.write_text(add_ontology_hooks(sp.read_text(encoding="utf-8")), encoding="utf-8")
 
+    origin = out / ".harness" / "origin.json"
+    if not a.dry_run and not origin.exists():  # what was generated, so drift_report can show what moved since
+        files = {r: hashlib.sha1((out / r).read_bytes()).hexdigest()[:12] for r in sorted(written)
+                 if r.startswith(ORIGIN_FILES) and (out / r).is_file()}
+        origin.write_text(json.dumps({"version": VERSION, "generated": dt.date.today().isoformat(), "files": files},
+                                     indent=2) + "\n", encoding="utf-8")
     if not a.dry_run:
         for p in list((out / "scripts").rglob("*")) + list((out / ".claude" / "hooks").glob("*")):
             if p.suffix in {".py", ".sh"}:

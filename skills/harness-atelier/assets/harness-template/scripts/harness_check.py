@@ -39,7 +39,7 @@ SENSOR_IDS = {
     "Token compliance": "S-17", "Ledger": "S-18", "Seen before": "S-19", "Ontology": "S-20", "Upgrade": "S-21",
     "Ship without outcome": "S-22", "Outcome reading overdue": "S-23", "Outcome claim without evidence": "S-24",
     "Quiet rules": "S-25", "Review overdue": "S-26", "Contradiction": "S-27",
-    "Contrast": "S-28", "Target size": "S-29",
+    "Contrast": "S-28", "Target size": "S-29", "Push back pending": "S-30",
 }
 RUBRIC_ID = re.compile(r"^\|\s*G-[A-Z]{3}-\d{2}\s*\|", re.M)
 
@@ -176,10 +176,23 @@ def check_records(schema: dict) -> dict:
     return data
 
 
+def check_pushback(data: dict, config: dict) -> None:
+    """A learning proposed for the master and left for 30 days is a learning lost when the project ends."""
+    if config.get("role") == "master":
+        return
+    today = dt.date.today()
+    stale = [r.get("ID", "?") for r in data.get("pushback", {}).get("rows", [])
+             if r.get("Status", "").strip().lower() in ("proposed", "")
+             and re.fullmatch(r"\d{4}-\d{2}-\d{2}", r.get("Date", "")) and (today - dt.date.fromisoformat(r["Date"])).days > 30]
+    if stale:
+        add("Push back pending", "warn", f"records/pushback.md: {', '.join(stale)} proposed more than 30 days ago",
+            "Send them to the master's owner (python3 scripts/drift_report.py gives the list), then mark them sent.")
+
+
 def check_master(data: dict, config: dict) -> None:
     if config.get("role") != "master":
         return
-    used = [d["path"] for name, d in data.items() if d["rows"] and name != "timeline"]
+    used = [d["path"] for name, d in data.items() if d["rows"] and name not in ("timeline", "pushback")]
     if used:
         add("Work in the master", "warn", "the master has project rows in: " + ", ".join(used),
             "Move them to the project's own copy; the master should stay a clean starting point.")
@@ -597,6 +610,7 @@ def main() -> int:
         data = check_records(schema)
         check_flow(data, config)
         check_outcomes(data, schema)
+        check_pushback(data, config)
         check_master(data, config)
         check_handover_freshness(data)
         check_ontology()
