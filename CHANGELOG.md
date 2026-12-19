@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+The Automation loop now sets a Git author for its internal candidate commit, so it works in clean CI runners and on machines without a configured Git identity. No generated harness files or records need migration.
+
 ## 2.0.0
 
 A major release: a harness now **starts small and grows**. Nothing a harness can have is forced on every project.
