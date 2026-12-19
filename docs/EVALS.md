@@ -12,11 +12,12 @@ Two kinds of test keep this skill honest. Deterministic evals run in CI on every
 | Safety | Re-running never overwrites; writing inside a `--protect` path is refused |
 | Sensors | Planted problems are caught by the right check: leaked term (fail), write guard (blocks), ship without final approval (fail), duplicate IDs (warn), renamed column (fail), off-scale spacing and off-system colour (warn), project rows in a master (warn) |
 | Generated evals | Each generated harness has its eval kit (`evals/`, the `evals` skill), its script evals pass, its behaviour cases parse, the dashboard has the animated "How this harness works" section, and the script evals fail when the write guard is disabled |
-| Repo hygiene | Exactly one `SKILL.md` in the package, description under 1024 characters, SKILL.md under 500 lines, visuals identical to their generator output, every SVG has title, description, reduced-motion support and no SMIL, marketplace paths exist |
+| Tiers and growth | A Core harness verifies with no add-on files; a team of 3 and a regulated brief raise growth signals; the harness's `scripts/add_part.py` adds Ontology and Automation without editing an existing record, wires the ontology hooks once and after the harness's own, names both parts in `CLAUDE.md` and the config; the harness's tests and the Automation tests pass on this Python, the default `python3` and a 3.9 when present; verify reports "Core + Automation + Ontology" and the signals clear |
+| Repo hygiene | Exactly one `SKILL.md` in the package, description under 1024 characters, SKILL.md under 500 lines, visuals identical to their generator output, every SVG has title, description, reduced-motion support and no SMIL, marketplace paths exist, part names and tiers match across SKILL.md, the README, the hero, the scaffold and the verifier, and the checks, loop and evals diagrams name their Ontology and Automation pieces |
 
 | Fixture | Exercises |
 |---|---|
-| `agency-full` | Three-person team, both tracks, three-gate approval chain, committed and machine-local terms, standards, autonomy |
+| `agency-full` | Three-person team, both tracks, both add-ons (Automation and Ontology), three-gate approval chain, committed and machine-local terms, standards, autonomy |
 | `solo-master` | Solo master harness (seeds expected), two-gate chain, no reconciler despite a contractor |
 | `inhouse-research` | Research-only, one person: no `system/`, no design skills, map pointers still valid |
 | `minimal` | Almost nothing answered: everything missing becomes an `[[ASK]]`, nothing crashes |

@@ -108,5 +108,6 @@
     "WCAG 2.2 AA",
     "Client brand guidelines v3"
   ],
+  "automation": true,
   "ontology": true
 }

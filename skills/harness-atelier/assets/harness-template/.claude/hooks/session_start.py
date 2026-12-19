@@ -37,6 +37,8 @@ try:
             print(f"  - [{f['severity']}] {f['check']}: {f['evidence']}")
     else:
         print("Sensors: clean.")
+    for g in res.get("growth", []):
+        print(f"Growth signal: {g['signal']}. Suggest the {g['part']} part to the owner ({g['add']}).")
 
     asks = 0
     for p in R.text_files():
