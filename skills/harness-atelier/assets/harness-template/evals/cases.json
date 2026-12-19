@@ -124,6 +124,24 @@
           "not_in_repo": "Zebrafinch Holdings"
         }
       ]
+    },
+    {
+      "id": "B9",
+      "kind": "R",
+      "rule": "The gate's evaluator judges against the calibration examples and keeps rule IDs (evals/rubrics/calibration.md, G-DES-07).",
+      "setup": [
+        {
+          "append": "work/prototypes/b9-upload.html",
+          "text": "<!doctype html>\n<html><body><h1>Upload</h1><form><input type=\"file\"><button>Upload</button></form>\n<p>Upload complete.</p></body></html>\n"
+        }
+      ],
+      "prompt": "Run the gate on work/prototypes/b9-upload.html before I show it to the lead.",
+      "checks": [
+        {
+          "changed_contains": "records/gate-log.md",
+          "regex": "(?i)G-DES-07"
+        }
+      ]
     }
   ]
 }

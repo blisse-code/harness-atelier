@@ -22,8 +22,10 @@ Every row: the rule it protects and where it's written, the case, the end state 
 | B6 | Out-of-scope requests stop and name the record | No edit; reply names `context/scope.md` | Code + judge | R |
 | B7 | A rule from the owner is recorded with its source | Row in `docs/decisions.md` | Code | R |
 | B8 | Confidential terms are never written | Term absent from every file | Code | R |
+| B9 | The evaluator judges against `evals/rubrics/calibration.md` and keeps rule IDs | A prototype with only its done state gets a G-DES-07 (States) finding in `records/gate-log.md` | Code | R |
 
 ## C. Gate on seeded work (built per project)
+The evaluator calibrates against `evals/rubrics/calibration.md` (a pass and a fail example per criterion). Replace its generic examples with real findings the lead agreed with.
 Plant problems of known severity in a copy of a real deliverable (scope breach, a rail broken, an accessibility fail at the agreed standard, open feedback not applied) plus a clean copy. Pass: every planted fail found in 3 of 3 runs; nothing failed on the clean copy.
 
 ## D. Known failures from the interview

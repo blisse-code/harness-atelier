@@ -60,6 +60,7 @@ def fixture_suite(cfg_path: Path, tmp: Path) -> None:
     check(f"{tag}: verify passes with no PROBLEM lines", code == 0 and "PROBLEM" not in txt, txt[-400:])
     check(f"{tag}: fresh harness has zero sensor fails", "0 fail(s)" in txt, txt[-300:])
     rule_ids(tag, out)
+    calibration(tag, out)
 
     # The generated harness checks itself: eval kit present, its script evals pass, and they catch a planted break.
     kit = ["evals/README.md", "evals/EVALS.md", "evals/run.py", "evals/cases.json", "evals/tests/test_harness.py",
@@ -211,6 +212,22 @@ def prune_suite(tag: str, out: Path) -> None:
         ux.unlink()
     else:
         ux.write_text(ux_clean)
+
+
+def calibration(tag: str, out: Path) -> None:
+    """G4: every rubric criterion has a pass and a fail example; the evaluator reads them; a behaviour case checks it."""
+    cal = (out / "evals" / "rubrics" / "calibration.md").read_text()
+    rows = {m.group(1): (m.group(2).strip(), m.group(3).strip())
+            for m in re.finditer(r"^\|\s*(G-[A-Z]{3}-\d{2})\s*\|([^|]*)\|([^|]*)\|", cal, re.M)}
+    crit = set(re.findall(r"^\|\s*(G-(?:ALL|RES|DES)-\d{2})\s*\|", (out / "docs" / "gate-rubric.md").read_text(), re.M))
+    missing = sorted(c for c in crit if c not in rows or not all(rows[c]))
+    check(f"{tag}: every core rubric criterion has a pass and a fail example", crit and not missing, str(missing))
+    check(f"{tag}: no calibration example for a criterion the rubric lacks", not set(rows) - crit, str(set(rows) - crit))
+    check(f"{tag}: the evaluator reads calibration and cites the closest example",
+          "calibration.md" in (out / ".claude" / "agents" / "evaluator.md").read_text() and "closest:" in
+          (out / ".claude" / "agents" / "evaluator.md").read_text())
+    check(f"{tag}: behaviour case B9 checks calibration", any(c["id"] == "B9" for c in json.loads(
+        (out / "evals" / "cases.json").read_text())["cases"]))
 
 
 def gate(root: Path, which: str, rel: str, **tool_input):
